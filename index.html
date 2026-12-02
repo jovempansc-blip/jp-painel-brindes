@@ -5526,6 +5526,7 @@ function updateSyncStatus(mode='offline',text='FIREBASE OFFLINE'){
 }
 function applyRemoteFirebaseState(remoteState){
   if(!remoteState || !remoteState.months) return;
+  jpLoadConfirmedReads(remoteState);
   firebaseApplyingRemote = true;
   try{
     const openMonth=firebaseServerLoaded ? state.currentMonth : '';
@@ -5551,6 +5552,7 @@ function applyRemoteFirebaseState(remoteState){
   }
 }
 async function handleEmptyFirebase(){
+  jpLoadConfirmedReads({months:{}});
   // O Firebase é a única fonte oficial. Servidor vazio = memória operacional vazia.
   firebaseBaseEmpty=true;
   firebaseServerLoaded=true;
@@ -5614,7 +5616,8 @@ function firebaseGranularValue(key,value){
 }
 function applyFirebaseMonthEvent(monthKey,value,removed=false){
   if(!monthKey)return;
-  if(firebasePendingSave){window.deferDistributionUnprogramEvent?.('month',monthKey,value,removed);return;}
+  jpCaptureConfirmedReads(monthKey,value,removed);
+  if(firebasePendingSave){jpRefreshConfirmedReadCounters();window.deferDistributionUnprogramEvent?.('month',monthKey,value,removed);return;}
   const current=state.months?.[monthKey];
   if(removed){
     if(current===undefined) return;
@@ -10121,9 +10124,48 @@ function promoSearchHaystack(p){
   const cc=promoClientCampaignData(p),programs=promoProgramConfigsDisplay(p).map(c=>`${c.program} ${c.hours.join(' ')}`).join(' ');
   return norm(`${cc.client} ${cc.campaign} ${p?.name||''} ${p?.title||''} ${p?.description||''} ${programs} ${promoStationDisplay(p)} ${promoTypeDisplay(p)}`);
 }
+
+// JP — leituras confirmadas da vigência, projeção exclusivamente de leitura.
+const jpConfirmedReadsByMonth=new Map();
+let jpConfirmedReadsReady=false;
+function jpCaptureConfirmedReads(monthKey,month,removed=false){
+  if(removed){jpConfirmedReadsByMonth.delete(monthKey);return;}
+  const byId=new Map();
+  firebaseList(month?.promos).forEach(p=>{
+    if(!p?.id)return;
+    const logs=firebaseList(p.readLog).filter(l=>l&&(l.confirmedAt||l.readAt));
+    byId.set(String(p.id),[...(byId.get(String(p.id))||[]),...logs.map(l=>({id:l.id,key:l.key,date:l.date,slot:l.slot||l.scheduledHour,station:l.station,occurrenceIndex:l.occurrenceIndex,confirmedAt:l.confirmedAt||l.readAt}))]);
+  });
+  jpConfirmedReadsByMonth.set(monthKey,byId);
+}
+function jpLoadConfirmedReads(remote){
+  jpConfirmedReadsByMonth.clear();
+  Object.entries(remote?.months||{}).forEach(([key,m])=>jpCaptureConfirmedReads(key,m));
+  jpConfirmedReadsReady=true;
+}
+function jpCountConfirmedReads(p){
+  if(!p?.id)return firebaseList(p?.readLog).filter(l=>l&&(l.confirmedAt||l.readAt)).length;
+  const logs=jpConfirmedReadsReady?[...jpConfirmedReadsByMonth.values()].flatMap(m=>m.get(String(p.id))||[]):promoCopiesById(p.id).flatMap(({p})=>firebaseList(p.readLog));
+  const actual=logs.length||jpConfirmedReadsReady?logs:firebaseList(p.readLog);
+  return new Set(actual.filter(l=>l&&(l.confirmedAt||l.readAt)).map(l=>String(l.id||JSON.stringify([l.key||'',l.date||'',l.slot||l.scheduledHour||'',l.station||'',l.occurrenceIndex||0,l.confirmedAt||l.readAt])))).size;
+}
+function jpRefreshConfirmedReadCounters(){
+  if(activeView!=='digital')return;
+  const nodes=document.querySelectorAll('[data-jp-promo-execution]');
+  if(!nodes.length)return;
+  const monthKey=$('promoPeriodFilter')?.value||state.currentMonth;
+  const rows=new Map(promoSnapshotsForMonth(monthKey).map(p=>[String(p.id),p]));
+  nodes.forEach(node=>{
+    const p=rows.get(node.dataset.jpPromoExecution);if(!p)return;
+    const x=promoExecutionData(p),strong=node.querySelector('strong'),bar=node.querySelector('i'),small=node.querySelector('small');
+    if(strong)strong.textContent=x.done+(x.planned?' / '+x.planned:'');
+    if(bar)bar.style.width=x.pct+'%';
+    if(small)small.textContent=x.pct+'% REALIZADO · '+promoFrequencyDisplay(p);
+  });
+}
+
 function promoExecutionData(p){
-  const reads=Array.isArray(p?.readLog)?p.readLog.filter(log=>log&&(log.confirmedAt||log.readAt)):[];
-  const done=reads.length;
+  const done=jpCountConfirmedReads(p);
   const start=p?.startDate||'',end=p?.endDate||p?.drawDate||start;
   let planned=0;
   if(Array.isArray(p?.occurrences)&&p.occurrences.length&&promoTypeKey(p)==='promo') planned=p.occurrences.filter(o=>normalizeStatus(o?.status)!=='CANCELADO').length;
@@ -10248,7 +10290,7 @@ function renderPromos(){
   if(!rows.length){tb.innerHTML=`<tr><td colspan="8"><div class="empty">NENHUM MATERIAL ENCONTRADO PARA ESTES FILTROS.</div></td></tr>`;return;}
   tb.innerHTML=rows.map(p=>{
     const st=promoStatusData(p),typeLabel=promoTypeDisplay(p),typeClass=promoTypeClass(p),cc=promoClientCampaignData(p),exec=promoExecutionData(p),endOrDraw=p.endDate||p.drawDate||'',period=`${formatBR(p.startDate||'')}${endOrDraw?' → '+formatBR(endOrDraw):''}`;
-    return `<tr class="${typeClass}Row campaignRow"><td><span class="typeBadge ${typeClass}">${typeLabel}</span></td><td class="campaignIdentity"><strong>${esc(cc.client)}</strong><span>${esc(cc.campaign)}</span></td><td><span class="campaignStation">${esc(promoStationDisplay(p))}</span></td><td><span class="campaignPeriod">${esc(period)}</span></td><td class="campaignPrograms">${promoProgramHoursMarkup(p)}</td><td><div class="campaignExecutionBox"><strong>${exec.done}${exec.planned?' / '+exec.planned:''}</strong><div class="campaignExecutionBar"><i style="width:${exec.pct}%"></i></div><small>${exec.pct}% REALIZADO · ${esc(promoFrequencyDisplay(p))}</small></div></td><td><span class="badge ${st.cls}">${st.label}</span></td><td>${promoRowActionsMarkup(p)}</td></tr>`;
+    return `<tr class="${typeClass}Row campaignRow"><td><span class="typeBadge ${typeClass}">${typeLabel}</span></td><td class="campaignIdentity"><strong>${esc(cc.client)}</strong><span>${esc(cc.campaign)}</span></td><td><span class="campaignStation">${esc(promoStationDisplay(p))}</span></td><td><span class="campaignPeriod">${esc(period)}</span></td><td class="campaignPrograms">${promoProgramHoursMarkup(p)}</td><td><div class="campaignExecutionBox" data-jp-promo-execution="${esc(p.id||'')}"><strong>${exec.done}${exec.planned?' / '+exec.planned:''}</strong><div class="campaignExecutionBar"><i style="width:${exec.pct}%"></i></div><small>${exec.pct}% REALIZADO · ${esc(promoFrequencyDisplay(p))}</small></div></td><td><span class="badge ${st.cls}">${st.label}</span></td><td>${promoRowActionsMarkup(p)}</td></tr>`;
   }).join('');
 }
 window.promoQuickFilter=promoQuickFilter;
