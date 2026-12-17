@@ -5665,12 +5665,22 @@ async function saveWinner(){
 // AV58.1.19: vários prêmios na mesma hora; seleção individual preserva o ID e o histórico.
 let studioSelectedPrizeId='';
 function studioSameSlotPrizes(rows,item){
-  if(!item||item.__virtual||item.sourceType==='promo-result')return [];
-  const ns=timeToHHMM(item.slot);
-  return rows.filter(i=>i&&!i.__virtual&&i.sourceType!=='promo-result'&&i.date===item.date&&timeToHHMM(i.slot)===ns);
+  const anchor=slotParts(item?.slot);
+  if(!item||!anchor||item.sourceType==='promo-result')return [];
+  const station=normalizeStationValue(item.station||STUDIO_STATION);
+  const seen=new Set();
+  return rows.filter(i=>i?.id&&!i.__virtual&&i.sourceType!=='promo-result'&&i.date===item.date&&normalizeStationValue(i.station||STUDIO_STATION)===station&&['RÁDIO','RADIO'].includes(upper(i.channel||'RÁDIO'))&&!['CANCELADO','CANCELADA'].includes(upper(i.status||''))&&slotParts(i.slot)?.hour===anchor.hour).sort((a,b)=>slotParts(a.slot).minute-slotParts(b.slot).minute).filter(i=>{if(seen.has(i.id))return false;seen.add(i.id);return true;});
+}
+function studioChooseHourlyDefault(group,item,selectedId=''){
+  const kept=group.find(i=>i.id===selectedId);
+  if(kept)return kept;
+  const exact=group.filter(i=>timeToHHMM(i.slot)===timeToHHMM(item.slot));
+  const pool=exact.length?exact:group;
+  return pool.find(i=>!jpMultiResultStatus(i).done&&upper(i.status)!=='REALIZADO')||pool[0];
 }
 function studioChoosePrizeAtSlot(id){
-  if(!id)return;
+  if(!id||studioReadSaving||studioResultSaving||studioCampaignContext||studioReadContext||studioReadingMenuActive()||$('winnerModal')?.classList.contains('show'))return;
+  if(!studioSameSlotPrizes(allPrizeRows(),currentDisplayItem).some(i=>i.id===id))return;
   studioSelectedPrizeId=id;
   selectedPromoId=null;
   render();
@@ -5696,12 +5706,12 @@ function jpMultiTitleMarkup(rows,item){
 function studioMultiPrizeMarkup(rows,item){
   const group=studioSameSlotPrizes(rows,item);
   if(group.length<2)return '';
-  const hour=esc(timeToHHMM(item.slot).replace(':','H'));
-  return `<nav class="studioMultiPrizes jpMultiV2" aria-label="PRÊMIOS DESTE HORÁRIO"><span class="jpMultiHeading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 10 3l4 4a2 2 0 0 0 3 3l4 4-7 7-4-4a2 2 0 0 0-3-3z"/><path d="m11 9 4 4"/></svg>${hour} · ${group.length} PRÊMIOS NESTE HORÁRIO</span>${group.map((i,index)=>{const status=jpMultiResultStatus(i);return `<button type="button" data-studio-select-prize="${esc(i.id)}" data-done="${status.done?'1':'0'}" class="jpMultiChoice ${i.id===item.id?'active':''}" title="${esc(itemTitle(i))}" aria-pressed="${i.id===item.id?'true':'false'}"><span class="jpMultiName">${index+1}º PRÊMIO · ${esc(jpMultiShortName(i))}</span><span class="jpMultiStatus">${esc(status.label)}</span></button>`;}).join('')}</nav>`;
+  const hour=esc(pad(slotParts(item.slot).hour)+'H00');
+  return `<nav class="studioMultiPrizes jpMultiV2" aria-label="PRÊMIOS DESTE HORÁRIO"><span class="jpMultiHeading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 10 3l4 4a2 2 0 0 0 3 3l4 4-7 7-4-4a2 2 0 0 0-3-3z"/><path d="m11 9 4 4"/></svg>${hour} · ${group.length} PRÊMIOS NESTE HORÁRIO</span>${group.map((i,index)=>{const status=jpMultiResultStatus(i);return `<button type="button" data-studio-select-prize="${esc(i.id)}" data-done="${status.done?'1':'0'}" class="jpMultiChoice ${i.id===item.id?'active':''}" title="${esc(itemTitle(i))}" aria-pressed="${i.id===item.id?'true':'false'}"><span class="jpMultiName">${index+1}º PRÊMIO · ${esc(jpMultiShortName(i))}</span><span class="jpMultiStatus">${esc(formatStudioTime(i.slot))} · ${esc(status.label)}</span></button>`;}).join('')}</nav>`;
 }
 function step(delta){
   const same=currentDisplayItem?studioSameSlotPrizes(allPrizeRows(),currentDisplayItem):[];
-  if(same.length>1&&!studioReadSaving&&!studioResultSaving){
+  if(same.length>1&&!studioReadSaving&&!studioResultSaving&&!studioReadContext&&!studioCampaignContext&&!studioReadingMenuActive()&&!$('winnerModal')?.classList.contains('show')){
     const n=same.findIndex(i=>i.id===currentDisplayItem.id),next=n+delta;
     if(n>=0&&next>=0&&next<same.length){studioSelectedPrizeId=same[next].id;selectedPromoId=null;render();return;}
   }
@@ -5712,7 +5722,11 @@ function step(delta){
   const base = manualHourDateMs !== null
     ? new Date(manualHourDateMs)
     : (currentDisplayItem ? hourDateFromItem(currentDisplayItem) : currentSlotDate());
-  base.setMinutes(base.getMinutes()+(delta*30),0,0);
+  if(same.length>1){
+    const current=currentDisplayItem?hourDateFromItem(currentDisplayItem):base;
+    base.setTime(current.getTime());
+    base.setMinutes(delta>0?60:-30,0,0);
+  }else base.setMinutes(base.getMinutes()+(delta*30),0,0);
   manualHourDateMs=base.getTime();
   manual=true;
   selectedPromoId=null;
@@ -5841,11 +5855,10 @@ function render(){
   }
   if(item && !item.__virtual) item.__hasScheduledPrize = item.sourceType!=='promo-result';
   const sameHourPrizes=studioSameSlotPrizes(rows,item);
-  if(sameHourPrizes.length>1){
-    const kept=sameHourPrizes.find(i=>i.id===studioSelectedPrizeId);
-    const chosen=kept||sameHourPrizes.find(i=>!i.winnerName&&i.status!=='REALIZADO')||sameHourPrizes[0];
-    item=chosen;selectedIndex=rows.indexOf(chosen);studioSelectedPrizeId=chosen.id;
-  }else studioSelectedPrizeId='';
+  if(sameHourPrizes.length>1&&!studioCampaignContext&&!studioReadContext&&!studioReadingMenuActive()){
+    const chosen=studioChooseHourlyDefault(sameHourPrizes,item,studioSelectedPrizeId);
+    item=chosen;selectedIndex=rows.indexOf(chosen);
+  }else if(sameHourPrizes.length<2)studioSelectedPrizeId='';
   currentDisplayItem=item;
   if(!studioCampaignContext && selectedPromoId && item && !allPautasForItemHour(item,true).some(p=>p.id===selectedPromoId)){
     selectedPromoId=null;studioReadContext=null;
@@ -6008,6 +6021,7 @@ setInterval(()=>{
     selectedIndex=-1;
     selectedPromoId=null;
     manualHourDateMs=null;
+    studioSelectedPrizeId='';
     lastHourKey=hk;
   }
   if(!manual) selectedIndex=-1;
