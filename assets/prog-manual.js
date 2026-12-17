@@ -14,9 +14,9 @@
   // Novos lançamentos retroativos podem ser corrigidos enquanto são rascunho.
   // Após gravar no Firebase, tornam-se históricos imutáveis como os demais.
   const unsavedRetroDraft=i=>!!(i?.manualRetroactive&&i?.manualCreated&&draft&&!draft.originalsMap?.has(i.id));
-  const locked=i=>!!(i&&(['REALIZADO','NO AR'].includes(String(i.status||'').toUpperCase())||i.resultAt||i.winnerName||(i.winnerNames||[]).length||i.resultName||i.deliveredAt||i.sourceType==='promo-result'||(i.date<iso()&&!unsavedRetroDraft(i))||(i.date===iso()&&slotOrder(i.slot)<(new Date().getHours()+new Date().getMinutes()/60)&&!unsavedRetroDraft(i))));
+  const locked=i=>!!(i&&(currentPrizeHour(i)?!canRemove(i):(['REALIZADO','NO AR'].includes(String(i.status||'').toUpperCase())||i.resultAt||i.winnerName||(i.winnerNames||[]).length||i.resultName||i.deliveredAt||i.sourceType==='promo-result'||(i.date<iso()&&!unsavedRetroDraft(i))||(i.date===iso()&&slotOrder(i.slot)<(new Date().getHours()+new Date().getMinutes()/60)&&!unsavedRetroDraft(i)))));
   // JP BOARD: a hora transcorrida não comprova realização. Edição/movimento históricos seguem protegidos.
-  const hasOutcome=i=>!!(i&&(['REALIZADO','PARCIAL'].includes(String(i.status||'').toUpperCase())||i.resultAt||i.winnerName||rows(i.winnerNames).some(Boolean)||i.resultName||rows(i.resultWinners).some(Boolean)||i.deliveredAt||rows(i.winnerDeliveries).some(Boolean)||i.winnerOperationId||i.sourceType==='promo-result'||i.promoId));
+  const hasOutcome=i=>!!(i&&(['REALIZADO','PARCIAL','ENTREGUE','RETIRADO'].includes(String(i.status||'').toUpperCase())||i.resultAt||i.winnerName||rows(i.winnerNames).some(Boolean)||i.resultName||rows(i.resultNames).some(Boolean)||rows(i.resultWinners).some(Boolean)||i.deliveredAt||rows(i.winnerDeliveries).some(Boolean)||i.winnerOperationId||i.sourceType==='promo-result'||i.promoId));
   const hasReuse=i=>!!(i&&(i.returnedReuse||i.returnedFrom||rows(i.returnSourceIds).length||i.reuseStatus||i.returnTransferId||i.reusedItemId));
   const canRemove=i=>!!(i&&!hasOutcome(i)&&!hasReuse(i));
   function manualPrizeStatus(i){
@@ -40,6 +40,91 @@
     const refs=new Set(removed.map(i=>'ITEM:'+i.id));
     return !rows(bank.records).some(w=>refs.has(String(w?.sourceRef||'')));
   }
+
+  // JP BOARD: edição em curso, sem resultado. A identidade anterior nunca é
+  // reutilizada para uma configuração alterada enquanto o Estúdio pode confirmá-la.
+  function currentPrizeHour(i,now=new Date()){
+    const hour=slotOrder(i?.slot);
+    return !!i&&i.date===iso()&&Number.isFinite(hour)&&Math.floor(hour)===now.getHours();
+  }
+  function manualCanonical(v){
+    if(v===null||typeof v!=='object')return JSON.stringify(v);
+    return '{'+Object.keys(v).filter(k=>v[k]!==null&&v[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+manualCanonical(v[k])).join(',')+'}';
+  }
+  function manualDataEqual(a,b){return manualCanonical(a)===manualCanonical(b);}
+  function prepareCurrentPrizeEdits(base,desired){
+    const originals=new Map(base.map(i=>[i.id,i])),ids=new Set([...base,...desired].map(i=>i.id));
+    return desired.map(i=>{
+      const before=originals.get(i.id);
+      if(!before||manualDataEqual(before,i)||(!currentPrizeHour(before)&&!currentPrizeHour(i)))return i;
+      if(!canRemove(before)||!canRemove(i))throw new Error('PRÊMIO COM RESULTADO OU VÍNCULO DE SOBRA. ALTERAÇÃO BLOQUEADA.');
+      if(locked(before)&&!currentPrizeHour(before))throw new Error('O HORÁRIO ORIGINAL JÁ PASSOU. REABRA A PROGRAMAÇÃO.');
+      const next=cloneJSON(i);
+      if(qty(before.qty)!==qty(next.qty)){
+        if(!Number.isSafeInteger(next.qty)||next.qty<1)throw new Error('QUANTIDADE INVÁLIDA.');
+        if(before.winnerCapacity!=null){
+          if(Number(before.winnerCapacity)!==qty(before.qty))throw new Error('CAPACIDADE DE GANHADORES PERSONALIZADA. CONFIRA O CADASTRO.');
+          next.winnerCapacity=next.qty;
+        }
+        if(before.stockUnits!=null){
+          const unit=Number(before.stockUnits)/qty(before.qty);
+          if(![1,2].includes(unit)||(before.returnUnitsPerWinner!=null&&Number(before.returnUnitsPerWinner)!==unit))throw new Error('UNIDADE FÍSICA DIVERGENTE. CONFIRA A DISTRIBUIÇÃO.');
+          next.stockUnits=next.qty*unit;
+        }
+      }
+      do{next.id='BRMAN_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9);}while(ids.has(next.id));
+      ids.add(next.id);next.updatedAt=new Date().toISOString();next.manualOverride=true;
+      return next;
+    });
+  }
+  function hasExportMetadata(v){
+    if(!v||typeof v!=='object')return false;
+    return Object.keys(v).some(k=>k==='.priority'||k==='.value'||k==='.sv'||hasExportMetadata(v[k]));
+  }
+  // A transação SDK no ancestral comum excede o limite de 16 MiB da aplicação.
+  // REST condicional mantém a mesma proteção entre os dois nós, sem PUT cego:
+  // somente o ETag da leitura oficial autoriza o commit. Não há fallback inseguro.
+  async function commitManualWithBank(sharedRoot,targetMonth,removed,applyMonth,wrapped,assertReady){
+    const base=new URL(sharedRoot.toString()),stateUrl=new URL(firebaseRef.toString());
+    if(base.protocol!=='https:'||base.origin!==stateUrl.origin||base.username||base.password||base.search||base.hash||
+      stateUrl.pathname.replace(/\/+$/,'')!==base.pathname.replace(/\/+$/,'')+'/state')throw new Error('RAIZ OFICIAL DO FIREBASE NÃO CONFERIU.');
+    const endpoint=base.origin+base.pathname.replace(/\/+$/,'')+'.json';
+    const cap=96*1024*1024;
+    for(let attempt=0;attempt<2;attempt++){
+      assertReady();
+      const response=await fetch(endpoint+'?format=export',{method:'GET',headers:{'X-Firebase-ETag':'true'},cache:'no-store',credentials:'omit',redirect:'error'});
+      if(!response.ok)throw new Error('NÃO FOI POSSÍVEL CONFERIR A BASE OFICIAL (HTTP '+response.status+'). NENHUMA ALTERAÇÃO APLICADA.');
+      const etag=response.headers.get('ETag');
+      if(!etag||etag==='null_etag'||etag==='*'||etag.startsWith('W/'))throw new Error('VERSÃO OFICIAL DO FIREBASE INDISPONÍVEL. GRAVAÇÃO BLOQUEADA.');
+      const raw=await response.text();
+      if(new TextEncoder().encode(raw).byteLength>cap)throw new Error('BASE ACIMA DO LIMITE DE SEGURANÇA DESTA OPERAÇÃO. NENHUMA ALTERAÇÃO APLICADA.');
+      const scope=JSON.parse(raw);
+      if(!scope||typeof scope!=='object'||Array.isArray(scope)||!bankAllowsRemoval(scope.winnerBank,removed))throw new Error('BANCO DE GANHADORES INDISPONÍVEL OU RESULTADO JÁ VINCULADO. EXCLUSÃO BLOQUEADA.');
+      const actualState=wrapped?scope.state?.state:scope.state;
+      const original=actualState?.months?.[targetMonth];
+      if(!original||typeof original!=='object'||Array.isArray(original))throw new Error('COMPETÊNCIA OFICIAL NÃO CONFERIU.');
+      if(hasExportMetadata(original)||hasExportMetadata(scope.winnerBank))throw new Error('METADADOS ESPECIAIS NO REGISTRO. GRAVAÇÃO BLOQUEADA PARA PRESERVAÇÃO.');
+      const next=applyMonth(cloneJSON(original));
+      if(!next)return {committed:false};
+      const allowed=new Set(['items','promos','manualProgramHistory']);
+      for(const k of new Set([...Object.keys(original),...Object.keys(next)])){
+        if(!allowed.has(k)&&!manualDataEqual(original[k],next[k]))throw new Error('ALTERAÇÃO FORA DO ESCOPO. GRAVAÇÃO BLOQUEADA.');
+      }
+      actualState.months[targetMonth]=next;
+      const body=JSON.stringify(scope);
+      if(new TextEncoder().encode(body).byteLength>cap)throw new Error('OPERAÇÃO ACIMA DO LIMITE DE SEGURANÇA.');
+      assertReady();
+      let result;
+      try{
+        result=await fetch(endpoint+'?print=silent',{method:'PUT',headers:{'Content-Type':'application/json','If-Match':etag},body,cache:'no-store',credentials:'omit',redirect:'error'});
+      }catch(error){throw new Error('RESPOSTA DA GRAVAÇÃO NÃO RECEBIDA. CONFIRA O FIREBASE ANTES DE REPETIR; NÃO HOUVE RETENTATIVA AUTOMÁTICA.');}
+      if(result.status===412){try{await result.body?.cancel();}catch(error){}continue;}
+      if(!result.ok)throw new Error('FIREBASE NÃO CONFIRMOU A GRAVAÇÃO (HTTP '+result.status+'). CONFIRA ANTES DE REPETIR.');
+      return {committed:true};
+    }
+    throw new Error('A BASE MUDOU DURANTE A GRAVAÇÃO. PROGRAMAÇÃO NÃO APLICADA. CONFIRA OS RESULTADOS E TENTE NOVAMENTE.');
+  }
+
   let mode='grade',date=iso(),station='JP1017',draft=null,busy=false,pending=null;
   let prizeQuery='',pautaQuery='',merchanQuery='',manualTab='prizes';
   function countryDate(d){return d.split('-').reverse().join('/');}
@@ -202,9 +287,10 @@
     const order=slotOrder(targetSlot);
     if(!Number.isFinite(order))return true;
     if(type==='pauta'||type==='assigned-pauta')return Math.floor(order)<now.getHours();
-    return order<(now.getHours()+now.getMinutes()/60+now.getSeconds()/3600);
+    return Math.floor(order)<now.getHours();
   }
   function add(type,idValue,to){
+    if(busy)return false;
     if(!officialSlots(date,station,['pauta','assigned-pauta'].includes(type)?60:30).includes(to))return reject('ESSE HORÁRIO NÃO PERTENCE À GRADE OFICIAL PARA ESTE TIPO DE ITEM.');
     if(date<iso()&&type!=='prize')return reject('EM DATAS PASSADAS É PERMITIDA APENAS A INCLUSÃO DE NOVOS PRÊMIOS NA PROG MANUAL. PAUTAS, MERCHANS E REMANEJAMENTOS HISTÓRICOS CONTINUAM BLOQUEADOS.');
     if(manualSlotIsPast(type,date,to)&&type!=='prize')return reject('NÃO É PERMITIDO INSERIR PAUTAS, MERCHANS OU REMANEJAMENTOS EM HORÁRIOS ANTERIORES. A REGULARIZAÇÃO RETROATIVA É EXCLUSIVA PARA NOVOS PRÊMIOS.');
@@ -239,7 +325,7 @@
   }
   function closeQty(){el('jpManualQtyDialog').hidden=true;pending=null;}
   function confirmQty(){
-    if(!pending)return;
+    if(busy||!pending)return;
     const d=prizes().find(x=>x.id===pending.idValue),amount=Number(el('jpManualQtyInput').value),max=d?balance(d):0;
     if(!Number.isSafeInteger(amount)||amount<1||amount>max)return reject(`INFORME UMA QUANTIDADE ENTRE 1 E ${max}.`);
     if(!d||!canPlacePrize({distributionId:d.id,title:prizeTitle(d)},pending.to))return reject('MÁXIMO DE DOIS PRÊMIOS DISTINTOS NO MESMO HORÁRIO.');
@@ -259,6 +345,7 @@
   function onEvents(){
     const host=el('programManualMount');if(!host)return;
     host.addEventListener('change',e=>{
+      if(busy){if(e.target.id==='jpManualDate')e.target.value=date;if(e.target.id==='jpManualStation')e.target.value=station;return;}
       if(e.target.id==='jpManualDate')changeDate(e.target.value);
       if(e.target.id==='jpManualStation'){
         if(hasChanges()&&!confirm('DESCARTAR ALTERAÇÕES NÃO SALVAS?')){e.target.value=station;return;}
@@ -286,6 +373,7 @@
     host.addEventListener('dragleave',e=>{const target=e.target.closest('[data-target]');if(target&&!target.contains(e.relatedTarget))target.classList.remove('dragOver');});
     host.addEventListener('drop',e=>{const target=e.target.closest('[data-target]');if(!target)return;e.preventDefault();target.classList.remove('dragOver');try{const data=JSON.parse(e.dataTransfer.getData('text/plain'));add(data.type,data.id,target.dataset.target);}catch(err){console.warn('ITEM INVÁLIDO PARA ARRASTE',err);}});
     host.addEventListener('click',e=>{
+      if(busy)return;
       if(e.target.closest('#jpManualSave')){save();return;}
       const tabBtn=e.target.closest('[data-manual-tab]');if(tabBtn){manualTab=['prizes','pautas','merchans'].includes(tabBtn.dataset.manualTab)?tabBtn.dataset.manualTab:'prizes';paint();return;}
       if(e.target.closest('#jpManualReset')){if(!hasChanges()||confirm('DESCARTAR ALTERAÇÕES NÃO SALVAS?')){draft=snapshot();paint();}return;}
@@ -347,7 +435,7 @@
   }
   function alertCollision(baseItems,basePautas,remote,desiredPautas,itemsChanged=true,pautasChanged=true){
     const oldItems=rows(remote?.items).filter(i=>i.date===date&&itemStation(i)===station&&liveItem(i));
-    if(itemsChanged&&JSON.stringify(oldItems)!==JSON.stringify(baseItems))return 'OUTRA SESSÃO ALTEROU OS PRÊMIOS DESTE DIA. RECARREGUE O RASCUNHO.';
+    if(itemsChanged&&!manualDataEqual(oldItems,baseItems))return 'OUTRA SESSÃO ALTEROU OS PRÊMIOS DESTE DIA. RECARREGUE O RASCUNHO.';
     if(!pautasChanged)return '';
     const touchedIds=changedManualPromoIds(basePautas,desiredPautas);
     for(const id of touchedIds){
@@ -366,7 +454,10 @@
     if(typeof firebaseStateRootRef!=='function'||!firebaseConnected||!firebaseServerLoaded||firebasePendingSave||!firebaseReady)return reject('O FIREBASE AINDA NÃO ESTÁ CONECTADO OU HÁ OUTRA GRAVAÇÃO EM ANDAMENTO. NADA FOI ALTERADO.');
     // HOTFIX: o botão SALVAR executa imediatamente, sem segundo alerta de confirmação.
     busy=true;paint();
-    const targetMonth=date.slice(0,7),baseItems=cloneJSON([...draft.originalsMap.values()]),basePautas=cloneJSON(draft.originalPautas),desiredItems=cloneJSON(draft.items),desiredPautas=cloneJSON(draft.pautas);
+    let failure='';
+    try{
+    const editDate=date,editStation=station,targetMonth=date.slice(0,7),baseItems=cloneJSON([...draft.originalsMap.values()]),basePautas=cloneJSON(draft.originalPautas),desiredItems=prepareCurrentPrizeEdits(baseItems,cloneJSON(draft.items)),desiredPautas=cloneJSON(draft.pautas);
+    const assertReady=()=>{if(date!==editDate||station!==editStation||!firebaseConnected||!firebaseServerLoaded||firebasePendingSave||!firebaseReady)throw new Error('A SESSÃO OU A CONEXÃO MUDOU. GRAVAÇÃO BLOQUEADA.');};
     const itemsChanged=JSON.stringify(desiredItems)!==JSON.stringify(baseItems);
     const pautasChanged=JSON.stringify(desiredPautas)!==JSON.stringify(basePautas);
     const originalById=new Map(baseItems.map(i=>[i.id,i])),plannedById=new Map(desiredItems.map(i=>[i.id,i]));
@@ -378,8 +469,6 @@
       if(before?.distributionId)touchedPrizeIds.add(before.distributionId);
       if(after?.distributionId)touchedPrizeIds.add(after.distributionId);
     }
-    let failure='';
-    try{
       const root=firebaseStateRootRef();if(!root)throw new Error('RAIZ OFICIAL DO FIREBASE INDISPONÍVEL.');
       const monthRef=root.child('months').child(targetMonth);
       // Avoid aborting on a cold RTDB transaction cache at month rollover.
@@ -411,6 +500,8 @@
         verifiedCrossMonth.set(promoId,snapshotPromoForManualMonth(trusted,source.sourceMonth,targetMonth));
       }
       const applyMonth=month=>{
+        failure='';
+        if(date!==editDate||station!==editStation){failure='A SESSÃO MUDOU. GRAVAÇÃO BLOQUEADA.';return;}
         if(!month||typeof month!=='object'||Array.isArray(month)){
           failure='COMPETÊNCIA '+targetMonth+' AINDA NÃO CADASTRADA NO FIREBASE. CADASTRE A DISTRIBUIÇÃO DO MÊS ANTES DE PROGRAMAR.';
           return;
@@ -434,7 +525,15 @@
         // Alterações de pauta/merchan não regravam nem revalidam prêmios já distribuídos.
         // Isso preserva programação automática e resultados existentes.
         const itemIds=new Set(baseItems.map(i=>i.id));
-        const revised=itemsChanged?[...storedItems.filter(i=>!itemIds.has(i.id)),...cloneJSON(desiredItems)]:storedItems;
+        const revised=itemsChanged?[
+          ...storedItems.flatMap(i=>{
+            if(!itemIds.has(i.id))return [i];
+            const after=plannedById.get(i.id);
+            if(!after)return [];
+            return [manualDataEqual(originalById.get(i.id),after)?i:cloneJSON(after)];
+          }),
+          ...desiredItems.filter(i=>!itemIds.has(i.id)).map(cloneJSON)
+        ]:storedItems;
         if(removed.some(i=>!canRemove(storedItems.find(o=>o.id===i.id)))){failure='RESULTADO OU VÍNCULO EXISTENTE: EXCLUSÃO BLOQUEADA.';return;}
         if(itemsChanged&&(failure=validPrizeSlots(baseItems,desiredItems)))return;
         for(const id of touchedPrizeIds){
@@ -510,22 +609,11 @@
         });
         return month;
       };
-      // Para exclusões, estado e Banco de Ganhadores são validados sob uma única
-      // transação no ancestral comum. Sem permissão ou banco inicializado, falha fechada.
+      // Exclusões/revisões em curso: CAS no ancestral comum, sem ultrapassar o limite do SDK.
       let tx;
       if(removed.length){
         if(typeof firebaseRef==='undefined'||!firebaseRef?.parent||typeof firebaseUsesWrappedState==='undefined')throw new Error('RAIZ COMUM DO FIREBASE INDISPONÍVEL. EXCLUSÃO NÃO REALIZADA.');
-        const sharedRoot=firebaseRef.parent;
-        const initial=(await sharedRoot.get()).val();
-        if(!bankAllowsRemoval(initial?.winnerBank,removed))throw new Error('BANCO DE GANHADORES INDISPONÍVEL OU RESULTADO JÁ VINCULADO. EXCLUSÃO BLOQUEADA.');
-        tx=await sharedRoot.transaction(scope=>{
-          if(!scope||!bankAllowsRemoval(scope.winnerBank,removed)){failure='BANCO DE GANHADORES ALTERADO OU INDISPONÍVEL. EXCLUSÃO BLOQUEADA.';return;}
-          const actualState=firebaseUsesWrappedState===true?scope.state?.state:scope.state;
-          if(!actualState?.months?.[targetMonth]){failure='ESTRUTURA OFICIAL NÃO CONFERIU. EXCLUSÃO BLOQUEADA.';return;}
-          const next=applyMonth(actualState.months[targetMonth]);if(!next)return;
-          actualState.months[targetMonth]=next;
-          return scope;
-        },undefined,false);
+        tx=await commitManualWithBank(firebaseRef.parent,targetMonth,removed,applyMonth,firebaseUsesWrappedState===true,assertReady);
       }else tx=await monthRef.transaction(applyMonth,undefined,false);
       if(!tx?.committed)throw new Error(failure||'ALTERAÇÃO NÃO CONFIRMADA. O BANCO PERMANECE PRESERVADO.');
       // Verify server readback after transaction ACK: a success toast is not enough.
@@ -536,8 +624,9 @@
         const wantedIds=new Set(desiredItems.map(i=>i.id));
         for(const desired of desiredItems){
           const actual=verifiedItems.filter(i=>i?.id===desired.id);
-          const keys=['date','slot','station','distributionId','qty','status'];
-          if(actual.length!==1||keys.some(k=>String(actual[0][k]??'')!==String(desired[k]??''))){
+          const keys=['date','slot','station','distributionId','qty'];
+          const statusOk=actual.length===1&&(String(actual[0].status??'')===String(desired.status??'')||(!hasOutcome(desired)&&hasOutcome(actual[0])));
+          if(actual.length!==1||!statusOk||keys.some(k=>String(actual[0][k]??'')!==String(desired[k]??''))){
             throw new Error('GRAVAÇÃO NÃO CONFERIU PARA UM PRÊMIO. VERIFIQUE NO FIREBASE ANTES DE REPETIR.');
           }
         }
