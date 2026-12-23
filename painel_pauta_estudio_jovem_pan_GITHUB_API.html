@@ -5684,7 +5684,7 @@ function jpGoldenPending(i){return !['REALIZADO','CANCELADO','CANCELADA','ENTREG
 function jpGoldenAlerts(now=new Date()){return jpStudioGoldenRows().filter(i=>i.date===dateISO(now)&&jpGoldenPending(i)&&jpStudioGoldenMs(i)<new Date(now.getFullYear(),now.getMonth(),now.getDate(),now.getHours()+1).getTime()).sort((a,b)=>jpStudioGoldenMs(a)-jpStudioGoldenMs(b));}
 function jpGoldenClock(i,now=Date.now()){const delta=jpStudioGoldenMs(i)-now;return delta>0?{label:String(Math.ceil(delta/60000)).padStart(2,'0')+' MIN',cls:delta<=60000?'jpGoldenUrgent':''}:delta>=-60000?{label:'AGORA',cls:'jpGoldenUrgent'}:{label:'PENDENTE',cls:''};}
 function jpGoldenAlertMarkup(){const rows=jpGoldenAlerts();return rows.map(i=>{const c=jpGoldenClock(i);return '<button type="button" class="jpGoldenAlert '+c.cls+'" data-jp-golden-open="'+esc(i.id)+'"><span class="jpGoldenTag">ϟ GOLDEN BREAK</span><span class="jpGoldenCopy"><b>SORTEIO NO BREAK COMERCIAL '+esc(i.goldenBreakTime)+' HORAS</b><strong>'+esc(studioReadingText(i,'title'))+'</strong></span><span class="jpGoldenClock"><b>'+c.label+'</b><small>INTERVALO '+esc(i.goldenBreakTime)+'</small></span></button>';}).join('');}
-function jpGoldenOpen(id){if(studioConsultOtherDate()||studioReadSaving||studioResultSaving||studioCampaignContext||studioReadContext||studioReadingMenuActive()||$('winnerModal')?.classList.contains('show'))return;const row=jpGoldenAlerts().find(i=>i.id===id);if(!row)return;if(!jpGoldenSelectedId)jpGoldenResume={manual,manualHourDateMs,selectedIndex,selectedPromoId,studioSelectedPrizeId,studioReadSheetPromoId};jpGoldenSelectedId=id;selectedPromoId=null;studioReadSheetPromoId=null;render();}
+function jpGoldenOpen(id){if($('saveWinnerBtn')?.dataset.busy==='1'||studioConsultOtherDate()||studioReadSaving||studioResultSaving||studioCampaignContext||studioReadContext||studioReadingMenuActive()||$('winnerModal')?.classList.contains('show'))return;const row=jpGoldenAlerts().find(i=>i.id===id);if(!row)return;if(!jpGoldenSelectedId)jpGoldenResume={manual,manualHourDateMs,selectedIndex,selectedPromoId,studioSelectedPrizeId,studioReadSheetPromoId};jpGoldenSelectedId=id;selectedPromoId=null;studioReadSheetPromoId=null;render();}
 function jpGoldenClose(){const resume=jpGoldenResume;jpGoldenSelectedId='';jpGoldenResume=null;if(resume){({manual,manualHourDateMs,selectedIndex,selectedPromoId,studioSelectedPrizeId,studioReadSheetPromoId}=resume);}}
 function jpGoldenCardFooter(i){const c=jpGoldenClock(i);return '<div class="jpRaffleFooter jpGoldenFooter"><span class="jpRaffleLeft">ϟ GOLDEN BREAK</span><span class="jpRaffleRight">RESULTADO '+(jpGoldenPending(i)?c.label:'CONFIRMADO')+'</span></div>';}
 
@@ -5735,7 +5735,7 @@ function studioMultiPrizeMarkup(rows,item){
   return `<nav class="studioMultiPrizes jpMultiV2" aria-label="PRÊMIOS DESTE HORÁRIO"><span class="jpMultiHeading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 10 3l4 4a2 2 0 0 0 3 3l4 4-7 7-4-4a2 2 0 0 0-3-3z"/><path d="m11 9 4 4"/></svg>${hour} · ${group.length} PRÊMIOS NESTE HORÁRIO</span>${group.map((i,index)=>{const status=jpMultiResultStatus(i);return `<button type="button" data-studio-select-prize="${esc(i.id)}" data-done="${status.done?'1':'0'}" class="jpMultiChoice ${i.id===item.id?'active':''}" title="${esc(itemTitle(i))}" aria-pressed="${i.id===item.id?'true':'false'}"><span class="jpMultiName">${index+1}º PRÊMIO · ${esc(jpMultiShortName(i))}</span><span class="jpMultiStatus">${esc(formatStudioTime(i.slot))} · ${esc(status.label)}</span></button>`;}).join('')}</nav>`;
 }
 function step(delta){
-  if(jpGoldenSelectedId){jpGoldenClose();render();return;}
+  if(jpGoldenSelectedId){if($('saveWinnerBtn')?.dataset.busy==='1')return;jpGoldenClose();render();return;}
   const same=currentDisplayItem?studioSameSlotPrizes(allPrizeRows(),currentDisplayItem):[];
   if(same.length>1&&!studioReadSaving&&!studioResultSaving&&!studioReadContext&&!studioCampaignContext&&!studioReadingMenuActive()&&!$('winnerModal')?.classList.contains('show')){
     const n=same.findIndex(i=>i.id===currentDisplayItem.id),next=n+delta;
@@ -5761,7 +5761,7 @@ function step(delta){
 }
 
 function hideStudioShortcutLists(except=''){if(!except)closeStudioDrawer();}
-function studioShortcutClick(event,type){if(jpGoldenSelectedId){jpGoldenClose();render();}if(event){event.preventDefault();event.stopPropagation();}if(type==='promo'&&!ALLOW_PROMO_SHORTCUT)return;toggleStudioDrawer(type);}
+function studioShortcutClick(event,type){if(jpGoldenSelectedId){if($('saveWinnerBtn')?.dataset.busy==='1')return;jpGoldenClose();render();}if(event){event.preventDefault();event.stopPropagation();}if(type==='promo'&&!ALLOW_PROMO_SHORTCUT)return;toggleStudioDrawer(type);}
 function studioPautaItemClick(event,promoId){if(event){event.preventDefault();event.stopPropagation();}startPromoRead(promoId);}
 window.studioShortcutClick=studioShortcutClick;
 window.studioPautaItemClick=studioPautaItemClick;
@@ -6018,7 +6018,7 @@ $('winnerModal').addEventListener('keydown',e=>{
 });
 
 document.addEventListener('click',e=>{
-  const gb=e.target.closest('[data-jp-golden-open]');if(gb){e.preventDefault();jpGoldenOpen(gb.dataset.jpGoldenOpen);return;}if(e.target.closest('[data-jp-golden-back]')){jpGoldenClose();render();return;}
+  const gb=e.target.closest('[data-jp-golden-open]');if(gb){e.preventDefault();jpGoldenOpen(gb.dataset.jpGoldenOpen);return;}if(e.target.closest('[data-jp-golden-back]')){if($('saveWinnerBtn')?.dataset.busy==='1')return;jpGoldenClose();render();return;}
   const shortcut=e.target.closest('#promoListBtn,#merchanListBtn,#historyListBtn,#studioPendingBellBtn,#studioCampaignBtn');
   if(shortcut){
     if(shortcut.id==='studioCampaignBtn')return studioShortcutClick(e,'campaigns');
