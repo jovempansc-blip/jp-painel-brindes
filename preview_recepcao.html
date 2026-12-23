@@ -1351,12 +1351,12 @@ function resultRowsForDate(date){
           id:i.id,
           winnerIndex:idx,
           date,
-          time:formatTime(i.slot),
-          sort:`${date}T${timeToHHMM(i.slot)}`,
+          time:i.drawMode==='golden-break'?i.goldenBreakTime:formatTime(i.slot),
+          sort:`${date}T${i.drawMode==='golden-break'?String(i.goldenBreakTime).replace('H',':'):timeToHHMM(i.slot)}`,
           title:linkedPromo?promoPrizeTitle(linkedPromo):itemTitle(i),
           promoResultId:i.sourceType==='promo-result'?i.promoId||'':'',
           quantity:linkedPromo?Math.max(1,Number(linkedOccurrence?.unitsPerWinner||linkedPromo.unitsPerWinner)||1):undefined,
-          sub:linkedPromo?`PROMOÇÃO · ${receptionCampaignSegment(linkedPromo)} · ${promoTitle(linkedPromo)}`:`${receptionProgramFromSchedule(i.date,i.slot,i.station||'JP1017')||upper(i.program||'GRADE NÃO CADASTRADA')} · ${channelName(i)}`,
+          sub:linkedPromo?`PROMOÇÃO · ${receptionCampaignSegment(linkedPromo)} · ${promoTitle(linkedPromo)}`:`${i.drawMode==='golden-break'?'GOLDEN BREAK · ':''}${receptionProgramFromSchedule(i.date,i.slot,i.station||'JP1017')||upper(i.program||'GRADE NÃO CADASTRADA')} · ${channelName(i)}`,
           result:name,
           deliveredAt,
           deliveredAtLabel,
@@ -1573,7 +1573,7 @@ function render(){
     return `<article class="resultCard status-${esc(rowStatusClass(r))}" tabindex="0" data-source="${esc(r.source)}" data-id="${esc(r.id)}" data-winner-index="${esc(r.winnerIndex)}" data-occurrence-key="${esc(r.occurrenceKey||'')}" data-date="${esc(r.date||'')}">
       <div class="resultLeft">
         <div class="dateTimeBlock"><span class="resultDate">${esc(formatBR(r.date||''))}</span><div class="time">${esc(r.time)}</div></div>
-        <div class="prizeText"><strong>${esc(r.title)}</strong><span>${r.quantity?`${r.quantity} UNID. · `:''}${esc(r.sub)}</span></div>
+        <div class="prizeText"><strong>${esc(r.title)}</strong><span>${String(r.sub||'').startsWith('GOLDEN BREAK · ')?'<b style="color:#96702b">ϟ GOLDEN BREAK · </b>':''}${r.quantity?`${r.quantity} UNID. · `:''}${esc(String(r.sub||'').replace(/^GOLDEN BREAK · /,''))}</span></div>
       </div>
       <div class="winnerCenter"><span class="resultNameTag">${esc(r.result)}${r.companionCount?` + ${r.companionCount} ACOMPANHANTES`:""}</span>${r.profileManaged?`<span class="receptionProfileBadge ${r.profileReady?"ready":"waiting"}">${esc(r.profileStatus)}</span>`:""}</div>
       <div class="resultRight">${deadline}${pickupButton(r)}</div>
