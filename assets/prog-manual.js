@@ -7,6 +7,17 @@
   const cloneJSON=v=>JSON.parse(JSON.stringify(v));
   const iso=()=>typeof todayISO==='function'?todayISO():new Date().toISOString().slice(0,10);
   const okDate=v=>/^\d{4}-(0[1-9]|1[0-2])-([0-2]\d|3[01])$/.test(v||'');
+  const goldenKey=s=>String(s||'').startsWith('GB:');
+  const targetKey=i=>jpIsGolden(i)?'GB:'+i.goldenBreakTime:slot(i.slot);
+  const targetMinutes=s=>goldenKey(s)?jpGoldenMinutes(s.slice(3)):slotOrder(s)*60;
+  const targetTitle=s=>goldenKey(s)?s.slice(3):s;
+  const targetAnchor=s=>goldenKey(s)?jpGoldenAnchor(s.slice(3)):s;
+  const targetProgram=s=>goldenKey(s)?jpGoldenProgram(date,s.slice(3),station):programFromSchedule(date,s,station);
+  let extraGolden=new Set();
+  function goldenTargets(){return [...new Set([...jpGoldenConfiguredSlots(date,station),...extraGolden,...draft.items.filter(jpIsGolden).map(targetKey)])].filter(s=>goldenKey(s)&&Number.isFinite(targetMinutes(s)));}
+  function targetAllowed(s){return goldenKey(s)?goldenTargets().includes(s)&&!!targetProgram(s)&&!!targetAnchor(s):officialSlots(date,station).includes(s);}
+  function goldenFuture(s){if(date>iso())return true;if(date<iso())return false;return Math.floor(targetMinutes(s)/60)>=new Date().getHours();}
+  function validGoldenShape(i){return !jpIsGolden(i)||Number.isFinite(jpGoldenMinutes(i.goldenBreakTime))&&jpGoldenAnchor(i.goldenBreakTime)===slot(i.slot)&&!!jpGoldenProgram(i.date,i.goldenBreakTime,itemStation(i));}
   const shortSlot=v=>String(v||'').replace('H',':').replace(/:$/,'').padStart(2,'0');
   const slot=v=>typeof normalizeSlot==='function'?normalizeSlot(v):v;
   const qty=v=>Math.max(0,Number(v)||0);
@@ -14,7 +25,7 @@
   // Novos lançamentos retroativos podem ser corrigidos enquanto são rascunho.
   // Após gravar no Firebase, tornam-se históricos imutáveis como os demais.
   const unsavedRetroDraft=i=>!!(i?.manualRetroactive&&i?.manualCreated&&draft&&!draft.originalsMap?.has(i.id));
-  const locked=i=>!!(i&&(currentPrizeHour(i)?!canRemove(i):(['REALIZADO','NO AR'].includes(String(i.status||'').toUpperCase())||i.resultAt||i.winnerName||(i.winnerNames||[]).length||i.resultName||i.deliveredAt||i.sourceType==='promo-result'||(i.date<iso()&&!unsavedRetroDraft(i))||(i.date===iso()&&slotOrder(i.slot)<(new Date().getHours()+new Date().getMinutes()/60)&&!unsavedRetroDraft(i)))));
+  const locked=i=>jpIsGolden(i)?(!canRemove(i)||i.date<iso()):!!(i&&(currentPrizeHour(i)?!canRemove(i):(['REALIZADO','NO AR'].includes(String(i.status||'').toUpperCase())||i.resultAt||i.winnerName||(i.winnerNames||[]).length||i.resultName||i.deliveredAt||i.sourceType==='promo-result'||(i.date<iso()&&!unsavedRetroDraft(i))||(i.date===iso()&&slotOrder(i.slot)<(new Date().getHours()+new Date().getMinutes()/60)&&!unsavedRetroDraft(i)))));
   // JP BOARD: a hora transcorrida não comprova realização. Edição/movimento históricos seguem protegidos.
   const hasOutcome=i=>!!(i&&(['REALIZADO','PARCIAL','ENTREGUE','RETIRADO'].includes(String(i.status||'').toUpperCase())||i.resultAt||i.winnerName||rows(i.winnerNames).some(Boolean)||i.resultName||rows(i.resultNames).some(Boolean)||rows(i.resultWinners).some(Boolean)||i.deliveredAt||rows(i.winnerDeliveries).some(Boolean)||i.winnerOperationId||i.sourceType==='promo-result'||i.promoId));
   const hasReuse=i=>!!(i&&(i.returnedReuse||i.returnedFrom||rows(i.returnSourceIds).length||i.reuseStatus||i.returnTransferId||i.reusedItemId));
@@ -24,17 +35,18 @@
     if(hasOutcome(i)){const n=rows(i.winnerNames).filter(Boolean).length||String(i.winnerName||'').split(',').filter(v=>v.trim()).length;return n>0&&n<Math.max(1,qty(i.winnerCapacity||i.qty))?'RESULTADO PARCIAL':n||i.resultAt?'REALIZADO':'RESULTADO A CONFERIR / BLOQUEADO';}
     if(hasReuse(i))return 'VÍNCULO DE SOBRA / BLOQUEADO';
     const now=new Date(),t=slotOrder(i.slot),h=now.getHours()+now.getMinutes()/60+now.getSeconds()/3600;
+    if(jpIsGolden(i)){if(i.date>iso()||i.date===iso()&&targetMinutes(targetKey(i))>h*60)return 'PROGRAMADO';return 'RESULTADO PENDENTE';}
     if(i.date<iso())return 'NÃO SORTEADO';
     if(i.date>iso()||t>h)return 'PROGRAMADO';
     const next=officialSlots(i.date,itemStation(i)).map(slotOrder).filter(n=>n>t).sort((a,b)=>a-b)[0];
     return h<Math.min(t+.5,next??Infinity)?'NO AR':'NÃO SORTEADO';
   }
   function validPrizeSlots(before,after){
-    const keys=new Set(after.filter(i=>{const old=before.find(o=>o.id===i.id);return !old||slot(old.slot)!==slot(i.slot)||old.distributionId!==i.distributionId;}).map(i=>slot(i.slot)));
-    for(const k of keys){const group=after.filter(i=>slot(i.slot)===k);if(group.length>2||new Set(group.map(jpBoardPrizeKey)).size!==group.length)return 'HORÁRIO '+k+': MÁXIMO DE DOIS PRÊMIOS DISTINTOS. ESCOLHA OUTRO HORÁRIO.';}
+    const keys=new Set(after.filter(i=>{const old=before.find(o=>o.id===i.id);return !old||targetKey(old)!==targetKey(i)||old.distributionId!==i.distributionId||qty(old.qty)!==qty(i.qty);}).map(targetKey));
+    for(const k of keys){const group=after.filter(i=>targetKey(i)===k);if(goldenKey(k)){if(group.length>1||group.some(i=>!validGoldenShape(i)))return 'GOLDEN BREAK '+targetTitle(k)+': HORÁRIO INVÁLIDO OU JÁ OCUPADO.';}else if(group.length>2||new Set(group.map(jpBoardPrizeKey)).size!==group.length)return 'HORÁRIO '+k+': MÁXIMO DE DOIS PRÊMIOS DISTINTOS. ESCOLHA OUTRO HORÁRIO.';}
     return '';
   }
-  function canPlacePrize(i,to,excludeId=''){return jpBoardSlotCanAdd(i,draft.items.filter(o=>o.id!==excludeId&&slot(o.slot)===slot(to)));}
+  function canPlacePrize(i,to,excludeId=''){const group=draft.items.filter(o=>o.id!==excludeId&&targetKey(o)===to);return goldenKey(to)?group.length===0:jpBoardSlotCanAdd(i,group);}
   function bankAllowsRemoval(bank,removed){
     if(!bank||bank.initialized!==true)return false;
     const refs=new Set(removed.map(i=>'ITEM:'+i.id));
@@ -56,7 +68,7 @@
     const originals=new Map(base.map(i=>[i.id,i])),ids=new Set([...base,...desired].map(i=>i.id));
     return desired.map(i=>{
       const before=originals.get(i.id);
-      if(!before||manualDataEqual(before,i)||(!currentPrizeHour(before)&&!currentPrizeHour(i)))return i;
+      if(!before||manualDataEqual(before,i)||(!jpIsGolden(before)&&!jpIsGolden(i)&&!currentPrizeHour(before)&&!currentPrizeHour(i)))return i;
       if(!canRemove(before)||!canRemove(i))throw new Error('PRÊMIO COM RESULTADO OU VÍNCULO DE SOBRA. ALTERAÇÃO BLOQUEADA.');
       if(locked(before)&&!currentPrizeHour(before))throw new Error('O HORÁRIO ORIGINAL JÁ PASSOU. REABRA A PROGRAMAÇÃO.');
       const next=cloneJSON(i);
@@ -136,7 +148,7 @@
       const start=scheduleStartMinutes(p);if(start%60===30)set.add(`${String(Math.floor(start/60)).padStart(2,'0')}H30`);
     });
     const m=state.months?.[dateKey.slice(0,7)];
-    rows(m?.items).filter(i=>i.date===dateKey&&itemStation(i)===stationKey&&liveItem(i)).forEach(i=>{if(programFromSchedule(dateKey,i.slot,stationKey))set.add(slot(i.slot));});
+    rows(m?.items).filter(i=>!jpIsGolden(i)&&i.date===dateKey&&itemStation(i)===stationKey&&liveItem(i)).forEach(i=>{if(programFromSchedule(dateKey,i.slot,stationKey))set.add(slot(i.slot));});
     return [...set].filter(s=>!!programFromSchedule(dateKey,s,stationKey)).sort((a,b)=>slotOrder(a)-slotOrder(b));
   }
   function promoPool(){
@@ -188,7 +200,7 @@
   function changeDate(v){
     if(!okDate(v))return;
     if(draft&&hasChanges()&&!confirm('EXISTEM ALTERAÇÕES NÃO SALVAS. DESCARTÁ-LAS?')){if(el('jpManualDate'))el('jpManualDate').value=date;return;}
-    date=v;draft=snapshot();paint();
+    date=v;extraGolden.clear();draft=snapshot();paint();
   }
   function hasChanges(){if(!draft)return false;return JSON.stringify(draft.items)!==draft.originalItemJson||JSON.stringify(draft.pautas)!==JSON.stringify(draft.originalPautas);}
   function currentPrizes(){return draft?.items||[];}
@@ -218,21 +230,22 @@
   function balance(d){return totalAvailable(d)+radioReturnCredits(d.id)-used(d);}
   function validity(d){return `${countryDate(distStartDate(d))} — ${countryDate(distEndDate(d))}`;}
   function itemCards(s){
-    const entries=draft.items.filter(i=>slot(i.slot)===s).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
-    const pautas=draft.pautas.filter(p=>slot(p.slot)===s);
+    const entries=draft.items.filter(i=>targetKey(i)===s).sort((a,b)=>String(a.createdAt||'').localeCompare(String(b.createdAt||'')));
+    const pautas=goldenKey(s)?[]:draft.pautas.filter(p=>slot(p.slot)===s);
     return [...entries.map(i=>{
       const d=prizes().find(d=>d.id===i.distributionId),title=i.title||i.prize||distributionLabel(d)||'PRÊMIO';
-      return `<div class="jpManualEntry" data-card="${clean(i.id)}" draggable="${!locked(i)}" data-drag-type="item" data-drag-id="${clean(i.id)}"><span class="icon">♔</span><div><strong>${clean(title)}</strong><small>PRÊMIO · ${qty(i.qty)} ${qty(i.qty)===1?'UNIDADE':'UNIDADES'} · ${clean(manualPrizeStatus(i))}</small></div><div class="jpManualEntryActions"><button type="button" data-edit-qty="${clean(i.id)}" ${locked(i)?'disabled':''} aria-label="EDITAR QUANTIDADE">QTD</button><button type="button" data-remove-item="${clean(i.id)}" ${canRemove(i)?'':'disabled'} aria-label="REMOVER PRÊMIO">×</button></div></div>`;
+      return `<div class="jpManualEntry ${jpIsGolden(i)?'jpGoldenManualCard':''}" data-card="${clean(i.id)}" draggable="${!locked(i)}" data-drag-type="item" data-drag-id="${clean(i.id)}"><span class="icon">${jpIsGolden(i)?'ϟ':'♔'}</span><div><strong>${clean(title)}</strong><small>${jpIsGolden(i)?'GOLDEN BREAK':'PRÊMIO'} · ${qty(i.qty)} ${qty(i.qty)===1?'UNIDADE':'UNIDADES'} · ${clean(manualPrizeStatus(i))}</small></div><div class="jpManualEntryActions"><button type="button" data-edit-qty="${clean(i.id)}" ${locked(i)?'disabled':''} aria-label="EDITAR QUANTIDADE">QTD</button><button type="button" data-remove-item="${clean(i.id)}" ${canRemove(i)?'':'disabled'} aria-label="REMOVER PRÊMIO">×</button></div></div>`;
     }),...pautas.map(p=>{
       const promo=promoPool().find(x=>x.id===p.promoId);return `<div class="jpManualEntry pauta" data-card="${clean(p.key)}" draggable="${!pautaAlreadyRead(p.promoId,p.slot)}" data-drag-type="assigned-pauta" data-drag-id="${clean(p.key)}"><span class="icon">♧</span><div><strong>${clean(promo?.name||promo?.title||'PAUTA')}</strong><small>${['merchan','merchandising'].includes(String(promo?.kind||'').toLowerCase())?'MERCHAN':'PAUTA PROMOCIONAL'} · LEITURA MANUAL</small></div><button type="button" data-remove-pauta="${clean(p.key)}" ${pautaAlreadyRead(p.promoId,p.slot)?'disabled':''} aria-label="REMOVER PAUTA">×</button></div>`;
     })].join('');
   }
   function renderPeriods(){
-    const official=officialSlots(date,station),periods=[['manha','MANHÃ','☀','00H ÀS 12H'],['tarde','TARDE','☼','12H ÀS 18H'],['noite','NOITE','☾','18H ÀS 24H']];
-    if(!official.length)return `<div class="jpManualEmpty">NÃO HÁ HORÁRIOS OFICIAIS CADASTRADOS PARA ESTA DATA E EMISSORA. CADASTRE-OS EM HORÁRIOS ANTES DE PROGRAMAR.</div>`;
-    return periods.map(([key,label,glyph,r])=>{
-      const all=official.filter(s=>periodKey(s)===key);if(!all.length)return '';
-      return `<section class="jpManualPeriod"><div class="jpManualPeriodName"><span class="periodGlyph">${glyph}</span><b>${label}</b><small>${r}</small></div><div class="jpManualSlots">${all.map(s=>`<div class="jpManualSlot" data-slot="${clean(s)}"><strong class="jpManualSlotTime">${clean(s.replace('H',':').replace(/:$/,'H00').replace(/:(\d+)/,'H$1'))}</strong><div class="jpManualSlotBody">${itemCards(s)}<div class="jpManualDrop" data-target="${clean(s)}" title="SOLTE UM PRÊMIO OU PAUTA AQUI" aria-label="ÁREA PARA SOLTAR ITEM EM ${clean(s)}">+ &nbsp; ARRASTE UM PRÊMIO OU PAUTA AQUI</div></div></div>`).join('')}</div></section>`;
+    const official=officialSlots(date,station),allSlots=[...official,...goldenTargets()].sort((a,b)=>targetMinutes(a)-targetMinutes(b)||Number(goldenKey(a))-Number(goldenKey(b)));
+    const periods=[['manha','MANHÃ','☀','00H ÀS 12H'],['tarde','TARDE','☼','12H ÀS 18H'],['noite','NOITE','☾','18H ÀS 24H']];
+    if(!allSlots.length)return '<div class="jpManualEmpty">NÃO HÁ HORÁRIOS OFICIAIS CADASTRADOS PARA ESTA DATA E EMISSORA.</div>';
+    return '<button type="button" class="jpManualBtn jpGoldenAdd" data-golden-add>ϟ ADICIONAR BREAK COMERCIAL</button>'+periods.map(([key,label,glyph,r])=>{
+      const all=allSlots.filter(s=>periodKey(targetAnchor(s))===key);if(!all.length)return '';
+      return '<section class="jpManualPeriod"><div class="jpManualPeriodName"><span class="periodGlyph">'+glyph+'</span><b>'+label+'</b><small>'+r+'</small></div><div class="jpManualSlots">'+all.map(s=>'<div class="jpManualSlot '+(goldenKey(s)?'jpGoldenManualSlot':'')+'" data-slot="'+clean(s)+'"><strong class="jpManualSlotTime">'+clean(goldenKey(s)?targetTitle(s):s.replace('H',':').replace(/:$/,'H00').replace(/:(\d+)/,'H$1'))+'</strong><div class="jpManualSlotBody">'+itemCards(s)+'<div class="jpManualDrop" data-target="'+clean(s)+'" title="SOLTE UM '+(goldenKey(s)?'PRÊMIO':'PRÊMIO OU PAUTA')+' AQUI" aria-label="ÁREA PARA SOLTAR ITEM EM '+clean(targetTitle(s))+'">+ &nbsp; '+(goldenKey(s)?'ϟ GOLDEN BREAK · ARRASTE UM PRÊMIO':'ARRASTE UM PRÊMIO OU PAUTA AQUI')+'</div></div></div>').join('')+'</div></section>';
     }).join('');
   }
   function stockRows(){return prizes()
@@ -291,13 +304,15 @@
   }
   function add(type,idValue,to){
     if(busy)return false;
-    if(!officialSlots(date,station,['pauta','assigned-pauta'].includes(type)?60:30).includes(to))return reject('ESSE HORÁRIO NÃO PERTENCE À GRADE OFICIAL PARA ESTE TIPO DE ITEM.');
+    if(goldenKey(to)){
+      if(!['prize','item'].includes(type)||!targetAllowed(to)||!goldenFuture(to))return reject('GOLDEN BREAK: USE UM PRÊMIO E UM BREAK VÁLIDO DA HORA ATUAL OU FUTURA.');
+    }else if(!officialSlots(date,station,['pauta','assigned-pauta'].includes(type)?60:30).includes(to))return reject('ESSE HORÁRIO NÃO PERTENCE À GRADE OFICIAL PARA ESTE TIPO DE ITEM.');
     if(date<iso()&&type!=='prize')return reject('EM DATAS PASSADAS É PERMITIDA APENAS A INCLUSÃO DE NOVOS PRÊMIOS NA PROG MANUAL. PAUTAS, MERCHANS E REMANEJAMENTOS HISTÓRICOS CONTINUAM BLOQUEADOS.');
-    if(manualSlotIsPast(type,date,to)&&type!=='prize')return reject('NÃO É PERMITIDO INSERIR PAUTAS, MERCHANS OU REMANEJAMENTOS EM HORÁRIOS ANTERIORES. A REGULARIZAÇÃO RETROATIVA É EXCLUSIVA PARA NOVOS PRÊMIOS.');
+    if(!goldenKey(to)&&manualSlotIsPast(type,date,to)&&type!=='prize')return reject('NÃO É PERMITIDO INSERIR PAUTAS, MERCHANS OU REMANEJAMENTOS EM HORÁRIOS ANTERIORES. A REGULARIZAÇÃO RETROATIVA É EXCLUSIVA PARA NOVOS PRÊMIOS.');
     if(type==='prize'){
       const d=prizes().find(d=>d.id===idValue);if(!d||balance(d)<1||!state.months?.[date.slice(0,7)]?.distributions?.some(x=>x.id===idValue))return reject('PRÊMIO SEM SALDO OU SEM COTA CONFIGURADA NESTE MÊS.');
       if(!canPlacePrize({distributionId:d.id,title:prizeTitle(d)},to))return reject('MÁXIMO DE DOIS PRÊMIOS DISTINTOS NO MESMO HORÁRIO.');
-      pending={type,idValue,to,retroactive:manualSlotIsPast(type,date,to)};showQtyDialog(d);return true;
+      pending={type,idValue,to,retroactive:!goldenKey(to)&&manualSlotIsPast(type,date,to)};showQtyDialog(d);return true;
     }
     if(type==='pauta'){
       const p=promoPool().find(p=>p.id===idValue);if(!p)return false;
@@ -308,7 +323,7 @@
     if(type==='item'){
       const item=draft.items.find(i=>i.id===idValue);if(!item||locked(item))return reject('ITEM REALIZADO OU BLOQUEADO NÃO PODE SER MOVIDO.');
       if(!canPlacePrize(item,to,item.id))return reject('MÁXIMO DE DOIS PRÊMIOS DISTINTOS NO MESMO HORÁRIO.');
-      item.slot=to;item.program=programFromSchedule(date,to,station);item.updatedAt=new Date().toISOString();item.manualOverride=true;paint();return true;
+      item.slot=targetAnchor(to);item.program=targetProgram(to);if(goldenKey(to)){item.drawMode='golden-break';item.goldenBreakTime=targetTitle(to);}else{delete item.drawMode;delete item.goldenBreakTime;}item.updatedAt=new Date().toISOString();item.manualOverride=true;paint();return true;
     }
     if(type==='assigned-pauta'){
       const assignment=draft.pautas.find(p=>p.key===idValue);if(!assignment)return false; if(pautaAlreadyRead(assignment.promoId,assignment.slot))return reject('PAUTA JÁ LIDA OU JUSTIFICADA. ALTERAÇÃO BLOQUEADA PARA PRESERVAR O HISTÓRICO.');
@@ -320,7 +335,7 @@
   function showQtyDialog(d){
     const dlg=el('jpManualQtyDialog');if(!dlg)return;
     el('jpManualQtyTitle').textContent=`PROGRAMAR · ${distributionLabel(d)}`;
-    el('jpManualQtyHint').textContent=`HORÁRIO ${pending.to} · SALDO ${balance(d)} ${distributionDeliveryUnit(d)==='pair'?'PARES':'UNIDADES'} NO CANAL RÁDIO`;
+    el('jpManualQtyHint').textContent=`HORÁRIO ${goldenKey(pending.to)?'GOLDEN BREAK '+targetTitle(pending.to):pending.to} · SALDO ${balance(d)} ${distributionDeliveryUnit(d)==='pair'?'PARES':'UNIDADES'} NO CANAL RÁDIO`;
     el('jpManualQtyInput').max=String(balance(d));el('jpManualQtyInput').value='1';if(pending?.retroactive)el('jpManualQtyHint').textContent+=' · REGULARIZAÇÃO DE '+countryDate(date)+'. MOTIVO OBRIGATÓRIO. ESTE CADASTRO NÃO REGISTRA GANHADOR.';dlg.hidden=false;el('jpManualQtyInput').focus();
   }
   function closeQty(){el('jpManualQtyDialog').hidden=true;pending=null;}
@@ -339,7 +354,7 @@
       if(!window.confirm('REGULARIZAR O PRÊMIO EM '+countryDate(date)+' ÀS '+pending.to+'?\n\nESTE LANÇAMENTO NÃO REALIZA SORTEIOS, NÃO ATRIBUI GANHADORES E NÃO ALTERA RESULTADOS EXISTENTES. DEPOIS DE SALVAR, CONFIRA O HISTÓRICO PELO FLUXO OFICIAL DO ESTÚDIO.'))return;
     }
     const stamp=new Date().toISOString();
-    draft.items.push({id:`BRMAN_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,9)}`,date,day:dayName(date),week:weekLabel(date),slot:pending.to,station,program:programFromSchedule(date,pending.to,station),distributionId:d.id,prize:d.prize||distributionLabel(d),title:d.title||distributionLabel(d),description:d.description||'',qty:amount,channel:'RÁDIO',status:'PENDENTE',sourceType:'manual',manualOverride:true,manualCreated:true,manualRetroactive:!!pending.retroactive,manualRetroactiveReason:retroReason,manualRetroactiveRegisteredAt:pending.retroactive?stamp:'',createdAt:stamp,updatedAt:stamp});
+    draft.items.push({id:`BRMAN_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,9)}`,date,day:dayName(date),week:weekLabel(date),slot:targetAnchor(pending.to),station,program:targetProgram(pending.to),...(goldenKey(pending.to)?{drawMode:'golden-break',goldenBreakTime:targetTitle(pending.to)}:{}),distributionId:d.id,prize:d.prize||distributionLabel(d),title:d.title||distributionLabel(d),description:d.description||'',qty:amount,channel:'RÁDIO',status:'PENDENTE',sourceType:'manual',manualOverride:true,manualCreated:true,manualRetroactive:!!pending.retroactive,manualRetroactiveReason:retroReason,manualRetroactiveRegisteredAt:pending.retroactive?stamp:'',createdAt:stamp,updatedAt:stamp});
     closeQty();paint();
   }
   function onEvents(){
@@ -349,7 +364,7 @@
       if(e.target.id==='jpManualDate')changeDate(e.target.value);
       if(e.target.id==='jpManualStation'){
         if(hasChanges()&&!confirm('DESCARTAR ALTERAÇÕES NÃO SALVAS?')){e.target.value=station;return;}
-        station=e.target.value;draft=snapshot();paint();
+        station=e.target.value;extraGolden.clear();draft=snapshot();paint();
       }
     });
     host.addEventListener('input',e=>{
@@ -375,6 +390,7 @@
     host.addEventListener('click',e=>{
       if(busy)return;
       if(e.target.closest('#jpManualSave')){save();return;}
+      if(e.target.closest('[data-golden-add]')){const value=prompt('HORÁRIO DO BREAK COMERCIAL (HH:MM):','15:20');if(value===null)return;const t=jpGoldenTime(jpGoldenMinutes(value)),key='GB:'+t;if(!t||!jpGoldenProgram(date,t,station)||!goldenFuture(key))return reject('INFORME UM HORÁRIO VÁLIDO NA GRADE ATUAL OU FUTURA.');extraGolden.add(key);paint();return;}
       const tabBtn=e.target.closest('[data-manual-tab]');if(tabBtn){manualTab=['prizes','pautas','merchans'].includes(tabBtn.dataset.manualTab)?tabBtn.dataset.manualTab:'prizes';paint();return;}
       if(e.target.closest('#jpManualReset')){if(!hasChanges()||confirm('DESCARTAR ALTERAÇÕES NÃO SALVAS?')){draft=snapshot();paint();}return;}
       const editQty=e.target.closest('[data-edit-qty]');
@@ -388,7 +404,7 @@
       }
       const remove=e.target.closest('[data-remove-item]');if(remove){const item=draft.items.find(i=>i.id===remove.dataset.removeItem);if(item&&canRemove(item)&&confirm('REMOVER ESTA PROGRAMAÇÃO SEM RESULTADO? A EXCLUSÃO E A LIBERAÇÃO DE SALDO SERÃO VALIDADAS AO SALVAR.')){draft.items=draft.items.filter(i=>i.id!==item.id);paint();}return;}
       const removeP=e.target.closest('[data-remove-pauta]');if(removeP){const target=draft.pautas.find(p=>p.key===removeP.dataset.removePauta);if(!target||pautaAlreadyRead(target.promoId,target.slot))return reject('LEITURA REALIZADA: USE O HISTÓRICO PARA CONFERIR.');draft.pautas=draft.pautas.filter(p=>p.key!==removeP.dataset.removePauta);paint();return;}
-      const src=e.target.closest('.jpManualStockRow');if(src){if(src.classList.contains('disabled'))return;const choices=officialSlots(date,station),answer=prompt(`EM QUAL HORÁRIO PROGRAMAR?\n${choices.join(' · ')}`,choices[0]||'');if(answer!==null){const chosen=slot(answer);add(src.dataset.dragType,src.dataset.dragId,chosen);}return;}
+      const src=e.target.closest('.jpManualStockRow');if(src){if(src.classList.contains('disabled'))return;const choices=src.dataset.dragType==='prize'?[...officialSlots(date,station),...goldenTargets()]:officialSlots(date,station),answer=prompt(`EM QUAL HORÁRIO PROGRAMAR?\n${choices.join(' · ')}\nUSE GB:15H20 PARA GOLDEN BREAK.`,choices[0]||'');if(answer!==null){const chosen=goldenKey(answer.toUpperCase())?'GB:'+jpGoldenTime(jpGoldenMinutes(answer.slice(3))):slot(answer);add(src.dataset.dragType,src.dataset.dragId,chosen);}return;}
     });
   }
   // HOTFIX 2026-11-03 / AV58.1.42: only edit the promotions whose assignments changed.
@@ -668,5 +684,5 @@
   document.addEventListener('click',e=>{const btn=e.target.closest('[data-jp-prog-mode]');if(!btn)return;const next=btn.dataset.jpProgMode;if(next===mode)return;mode=next;enter();});
   const initializeManual=()=>{onEvents();el('jpManualQtyCancel')?.addEventListener('click',closeQty);el('jpManualQtyConfirm')?.addEventListener('click',confirmQty);el('jpManualQtyInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirmQty();}});};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initializeManual,{once:true});else initializeManual();
-  window.JPManual={enter,refreshIfOpen(){if(mode==='manual'&&el('view-programacao')?.classList.contains('active')){if(draft&&!hasChanges())draft=snapshot();paint();}}, get mode(){return mode;},test:{officialSlots,qty,radioReturnCredits,prizeTitle}};
+  window.JPManual={enter,refreshIfOpen(){if(mode==='manual'&&el('view-programacao')?.classList.contains('active')){if(draft&&!hasChanges())draft=snapshot();paint();}}, get mode(){return mode;},test:{officialSlots,qty,radioReturnCredits,prizeTitle,validPrizeSlots,targetKey}};
 })();
