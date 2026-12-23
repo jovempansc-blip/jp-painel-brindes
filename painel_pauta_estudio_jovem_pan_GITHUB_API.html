@@ -6043,5 +6043,66 @@ initWinnerBank(false);
 </script>
 <!-- AV-57.6.6.24 · FIREBASE ÚNICO + LISTENERS RTDB GRANULARES -->
 <script src="assets/jp-estudio-rodape-aprovado.js?v=JP_20261124_DUPLO"></script>
+<script id="jp-studio-prize-autofit-script">
+(() => {
+  'use strict';
+  const panel=document.getElementById('pautaPanel');
+  if(!panel)return;
+  const selector='#pautaPanel .pautaBody > .titleBox:not(.studioReadingTitleBox) > .title[data-jp-official-reading="title"]';
+  const sheet=document.createElement('style');
+  sheet.id='jp-studio-prize-autofit';
+  sheet.textContent=selector+'[data-jp-title-fit="single"]{white-space:nowrap!important;min-width:0!important;}'+selector+'[data-jp-title-fit="balanced"]{white-space:normal!important;text-wrap:balance!important;overflow-wrap:anywhere!important;min-width:0!important;}'+selector+'[data-jp-title-fit]{}';
+  document.head.appendChild(sheet);
+  const fontRule=sheet.sheet.cssRules[2].style;
+  let activeTitle=null, observedHost=null, observedWidth=-1, frame=0;
+  const resize=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{
+    const width=entries[0]?.contentRect.width;
+    if(Number.isFinite(width)&&Math.abs(width-observedWidth)>.25){observedWidth=width;schedule();}
+  }):null;
+  function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;fit();});}
+  function contentWidth(title){
+    const css=getComputedStyle(title);
+    return title.clientWidth-(parseFloat(css.paddingLeft)||0)-(parseFloat(css.paddingRight)||0);
+  }
+  function fits(title){
+    const available=contentWidth(title);
+    if(available<=0)return false;
+    const range=document.createRange();range.selectNodeContents(title);
+    return range.getBoundingClientRect().width<=available-1 && title.scrollWidth<=title.clientWidth+1;
+  }
+  function fit(){
+    const title=panel.querySelector(selector);
+    if(activeTitle&&activeTitle!==title)activeTitle.removeAttribute('data-jp-title-fit');
+    activeTitle=title;
+    const host=title?.parentElement||null;
+    if(host!==observedHost){resize?.disconnect();observedHost=host;observedWidth=-1;if(host)resize?.observe(host);}
+    fontRule.removeProperty('font-size');
+    if(!title)return;
+    title.removeAttribute('data-jp-title-fit');
+    const base=parseFloat(getComputedStyle(title).fontSize);
+    if(!Number.isFinite(base)||base<=0||contentWidth(title)<=0||!title.textContent.trim())return;
+    title.setAttribute('data-jp-title-fit','single');
+    if(fits(title))return;
+    const min=base*.75;
+    const set=size=>fontRule.setProperty('font-size',size+'px','important');
+    set(min);
+    if(!fits(title)){title.setAttribute('data-jp-title-fit','balanced');return;}
+    let low=min,high=base;
+    for(let i=0;i<10;i++){
+      const mid=(low+high)/2;set(mid);
+      if(fits(title))low=mid;else high=mid;
+    }
+    set(low);
+  }
+  new MutationObserver(records=>{
+    if(records.some(r=>r.target===panel||r.target===activeTitle||r.target===activeTitle?.parentElement||r.target.parentElement===activeTitle||
+      (r.type==='childList'&&Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches(selector)||n.querySelector(selector))))))schedule();
+  }).observe(panel,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class']});
+  window.addEventListener('resize',schedule,{passive:true});
+  document.fonts?.ready.then(schedule);
+  document.fonts?.addEventListener?.('loadingdone',schedule);
+  schedule();
+})();
+</script>
 </body>
 </html>
