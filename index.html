@@ -1105,6 +1105,18 @@ tr:hover td.distPrizeCell{background:#f2f4f8}
   grid-template-columns:130px minmax(0,1fr) 120px 120px;
   gap:9px;
 }
+#programScheduleDrawer .jpGoldenScheduleField{grid-column:1/-1;min-width:0;background:#faf7f0;border:1px solid #e3d5b7;border-radius:12px;padding:10px 12px;display:grid;gap:7px!important}
+#programScheduleDrawer .jpGoldenScheduleField label{color:#8a682c;font-weight:900}
+#programScheduleDrawer .jpGoldenMinuteRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#programScheduleDrawer .jpGoldenMinuteRow button{flex:1 1 64px;min-width:0;min-height:32px;border:1px solid #dfd0af;border-radius:8px;background:#fff;color:#876c3d;font:inherit;font-size:11px;font-weight:800;cursor:pointer;padding:5px 8px;white-space:nowrap}
+#programScheduleDrawer .jpGoldenMinuteRow button[aria-pressed="true"]{background:#191c21;border-color:#c9a463;color:#e3c17e}
+#programScheduleDrawer .jpGoldenMinuteRow button:focus-visible{outline:2px solid #ac7c24;outline-offset:2px}
+#programScheduleDrawer .jpGoldenMinuteRow button.jpGoldenOther{flex:1 1 74px}
+#programScheduleDrawer .jpGoldenCustomRow{display:flex;align-items:center;gap:8px}
+#programScheduleDrawer .jpGoldenCustomRow[hidden]{display:none!important}
+#programScheduleDrawer .jpGoldenCustomRow select{width:auto;min-width:110px;max-width:100%}
+#programScheduleDrawer .jpGoldenScheduleHint{display:block;font-size:10px;font-weight:600;line-height:1.3;color:#856e49}
+#programScheduleDrawer .jpGoldenScheduleField input[type=hidden]{display:none!important}
 #programScheduleDrawer .programGrid .daysField{
   grid-column:1/-1;
 }
@@ -4375,7 +4387,7 @@ body.programDragActive #view-programacao .programCard.programDropCardTarget{outl
           <div class="field"><label>PROGRAMA</label><input class="control" id="programName" required></div>
           <div class="field"><label>INÍCIO</label><input class="control" type="time" id="programStartTime" required></div>
           <div class="field"><label>TÉRMINO</label><input class="control" type="time" id="programEndTime" required></div>
-<div class="field"><label>GOLDEN BREAK · MINUTOS POR HORA</label><input class="control" id="programGoldenBreakMinutes" placeholder="00, 20, 25, 40, 55" autocomplete="off"><small>Separe os minutos por vírgula. Vazio: breaks excepcionais.</small></div>
+          <div class="field jpGoldenScheduleField"><label id="jpGoldenScheduleLabel">ϟ GOLDEN BREAK · MINUTOS POR HORA</label><input type="hidden" id="programGoldenBreakMinutes" value=""><div class="jpGoldenMinuteRow" id="jpGoldenMinuteRow" role="group" aria-labelledby="jpGoldenScheduleLabel"></div><div class="jpGoldenCustomRow" id="jpGoldenCustomRow" hidden><select class="control" id="jpGoldenCustomMinute" aria-label="MINUTO PERSONALIZADO" onchange="jpGoldenAddMinute()"></select></div><small class="jpGoldenScheduleHint">Selecione os minutos dos breaks comerciais. Sem seleção: apenas breaks excepcionais.</small></div>
           <div class="field daysField"><label>DIAS</label>
             <div class="weekdayPicker" id="programDaysBox">
               <label><input type="checkbox" value="1"><span>SEG</span></label>
@@ -8746,8 +8758,41 @@ function renderProgramSchedules(){
   if(!rows.length){ tb.innerHTML=`<tr><td colspan="5"><div class="empty">NENHUM HORÁRIO CADASTRADO PARA ${esc(stationLabel(selectedStation))}.</div></td></tr>`; return; }
   tb.innerHTML=rows.map(p=>`<tr><td><strong>${esc(scheduleName(p)||'')}</strong></td><td>${dayChips(scheduleDays(p))}</td><td>${esc(scheduleStartTime(p)||'')}</td><td>${esc(scheduleEndTime(p)||'')}</td><td><div class="promoActions"><button class="actionIcon" onclick="openProgramScheduleForm('${esc(p.id)}')" title="EDITAR"><span class="iconGlyph">✎</span></button><button class="actionIcon danger" onclick="deleteProgramSchedule('${esc(p.id)}')" title="EXCLUIR"><span class="iconGlyph">🗑</span></button></div></td></tr>`).join('');
 }
+function jpGoldenSyncMinutePicker(closeCustom=false){
+  const field=$('programGoldenBreakMinutes'),row=$('jpGoldenMinuteRow'),custom=$('jpGoldenCustomRow'),select=$('jpGoldenCustomMinute');
+  if(!field||!row||!custom||!select)return;
+  const selected=jpGoldenBreakMinutes(field.value)||[],presets=[0,20,25,40,55];
+  const all=[...new Set([...presets,...selected])].sort((a,b)=>a-b);
+  if(closeCustom)custom.hidden=true;
+  row.innerHTML=all.map(n=>'<button type="button" data-minute="'+n+'" aria-pressed="'+selected.includes(n)+'" onclick="jpGoldenToggleMinute('+n+')">:'+String(n).padStart(2,'0')+'</button>').join('')+'<button type="button" class="jpGoldenOther" id="jpGoldenOtherMinute" aria-expanded="'+(!custom.hidden)+'" aria-controls="jpGoldenCustomRow" onclick="jpGoldenShowCustomMinute()">+ OUTRO</button>';
+  select.innerHTML='<option value="">ESCOLHER MINUTO</option>'+Array.from({length:60},(_,n)=>n).filter(n=>!all.includes(n)).map(n=>'<option value="'+n+'">:'+String(n).padStart(2,'0')+'</option>').join('');
+}
+function jpGoldenToggleMinute(n){
+  const field=$('programGoldenBreakMinutes'),selected=jpGoldenBreakMinutes(field.value);
+  if(!Number.isInteger(n)||n<0||n>59||selected===null)return;
+  const next=selected.includes(n)?selected.filter(x=>x!==n):[...selected,n];
+  field.value=next.sort((a,b)=>a-b).map(x=>String(x).padStart(2,'0')).join(', ');
+  jpGoldenSyncMinutePicker();
+  ($('jpGoldenMinuteRow').querySelector('[data-minute="'+n+'"]')||$('jpGoldenOtherMinute')).focus({preventScroll:true});
+}
+function jpGoldenShowCustomMinute(){
+  const row=$('jpGoldenCustomRow');row.hidden=!row.hidden;
+  $('jpGoldenOtherMinute').setAttribute('aria-expanded',String(!row.hidden));
+  if(!row.hidden)$('jpGoldenCustomMinute').focus();
+}
+function jpGoldenAddMinute(){
+  const select=$('jpGoldenCustomMinute');if(!select.value)return;
+  const n=Number(select.value),field=$('programGoldenBreakMinutes'),selected=jpGoldenBreakMinutes(field.value);
+  if(!Number.isInteger(n)||n<0||n>59||selected===null)return;
+  field.value=[...new Set([...selected,n])].sort((a,b)=>a-b).map(x=>String(x).padStart(2,'0')).join(', ');
+  jpGoldenSyncMinutePicker(true);
+  $('jpGoldenMinuteRow').querySelector('[data-minute="'+n+'"]').focus({preventScroll:true});
+}
+
 function clearProgramScheduleForm(){
   if($('programScheduleForm')) $('programScheduleForm').reset();
+  if($('programGoldenBreakMinutes')) $('programGoldenBreakMinutes').value='';
+  jpGoldenSyncMinutePicker(true);
   if($('programScheduleId')) $('programScheduleId').value='';
   if($('programScheduleDrawerTitle')) $('programScheduleDrawerTitle').textContent='NOVO PROGRAMA';
   setProgramDaysControls([1,2,3,4,5]);
@@ -8762,6 +8807,7 @@ function editProgramSchedule(idValue){
   $('programStartTime').value=scheduleStartTime(p)||'';
   $('programEndTime').value=scheduleEndTime(p)||'';
   $('programGoldenBreakMinutes').value=(p.goldenBreakMinutes||[]).map(x=>String(x).padStart(2,'0')).join(', ');
+  jpGoldenSyncMinutePicker(true);
   setProgramDaysControls(scheduleDays(p)||[1,2,3,4,5]);
   setView('horarios');
   openDrawer('programScheduleDrawer');
