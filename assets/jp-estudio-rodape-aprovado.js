@@ -34,7 +34,7 @@
       const opened=typeof studioCampaignContext!=='undefined' && !!studioCampaignContext;
       return !!isCampaign && (opened || item.sourceType==='promo-result');
     }
-    if(item.__virtual || item.sourceType==='promo-result')return false;
+    if(item.__virtual || item.sourceType==='promo-result'||item.drawMode==='golden-break')return false;
     if(!item.distributionId && !item.prize && !item.title)return false;
     if(item.channel && !['RÁDIO','RADIO'].includes(upper(item.channel)))return false;
     return !['CANCELADO','CANCELADA'].includes(upper(item.status));
