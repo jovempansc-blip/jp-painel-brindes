@@ -42,7 +42,7 @@
     return h<Math.min(t+.5,next??Infinity)?'NO AR':'NÃO SORTEADO';
   }
   function validPrizeSlots(before,after){
-    const keys=new Set(after.filter(i=>{const old=before.find(o=>o.id===i.id);return !old||targetKey(old)!==targetKey(i)||old.distributionId!==i.distributionId||qty(old.qty)!==qty(i.qty);}).map(targetKey));
+    const keys=new Set(after.filter(i=>{const old=before.find(o=>o.id===i.id);return !old||targetKey(old)!==targetKey(i)||old.distributionId!==i.distributionId||(jpIsGolden(i)&&qty(old.qty)!==qty(i.qty));}).map(targetKey));
     for(const k of keys){const group=after.filter(i=>targetKey(i)===k);if(goldenKey(k)){if(group.length>1||group.some(i=>!validGoldenShape(i)))return 'GOLDEN BREAK '+targetTitle(k)+': HORÁRIO INVÁLIDO OU JÁ OCUPADO.';}else if(group.length>2||new Set(group.map(jpBoardPrizeKey)).size!==group.length)return 'HORÁRIO '+k+': MÁXIMO DE DOIS PRÊMIOS DISTINTOS. ESCOLHA OUTRO HORÁRIO.';}
     return '';
   }
@@ -343,7 +343,8 @@
     if(busy||!pending)return;
     const d=prizes().find(x=>x.id===pending.idValue),amount=Number(el('jpManualQtyInput').value),max=d?balance(d):0;
     if(!Number.isSafeInteger(amount)||amount<1||amount>max)return reject(`INFORME UMA QUANTIDADE ENTRE 1 E ${max}.`);
-    if(!d||!canPlacePrize({distributionId:d.id,title:prizeTitle(d)},pending.to))return reject('MÁXIMO DE DOIS PRÊMIOS DISTINTOS NO MESMO HORÁRIO.');
+    if(goldenKey(pending.to)&&(!targetAllowed(pending.to)||!goldenFuture(pending.to)))return reject('GOLDEN BREAK: HORÁRIO NÃO ESTÁ MAIS DISPONÍVEL.');
+    if(!d||!canPlacePrize({distributionId:d.id,title:prizeTitle(d)},pending.to))return reject(goldenKey(pending.to)?'GOLDEN BREAK JÁ OCUPADO.':'MÁXIMO DE DOIS PRÊMIOS DISTINTOS NO MESMO HORÁRIO.');
     let retroReason='';
     if(pending.retroactive){
       if(date>iso())return reject('REGULARIZAÇÃO RETROATIVA EXIGE DATA OU HORÁRIO JÁ PASSADO.');
