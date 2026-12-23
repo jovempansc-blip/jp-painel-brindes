@@ -9221,7 +9221,7 @@ function renderProgramacao(){
   const rows=filteredItems(),board=$('programWeekly');if(!board)return;
   const selectedWeek=$('weekFilter')?.value||'',range=$('weeklyRangeLabel');
   if(range)range.textContent=selectedWeek||'TODAS AS SEMANAS';
-  const alerts=rows.filter(i=>{if(normalizeChannel(i.channel)!=='RÁDIO')return false;const d=distributionForProgramItem(i);return jpBoardSlotInfo(i).conflicts.length||((d&&samePrizeRepeatConflicts(d,i.date,i.slot,[],i.id,itemStation(i)).length)||0);}).length;
+  const alerts=rows.filter(i=>{if(jpIsGolden(i)||normalizeChannel(i.channel)!=='RÁDIO')return false;const d=distributionForProgramItem(i);return jpBoardSlotInfo(i).conflicts.length||((d&&samePrizeRepeatConflicts(d,i.date,i.slot,[],i.id,itemStation(i)).length)||0);}).length;
   const realized=rows.filter(i=>itemEffectiveStatus(i)==='REALIZADO').length;
   const summary=$('programWeeklySummary');if(summary)summary.textContent=`${rows.length} ${rows.length===1?'ITEM':'ITENS'} · ${alerts} ${alerts===1?'ALERTA':'ALERTAS'} · ${realized} REALIZADO${realized===1?'':'S'}`;
   let dates=selectedWeek?weekDatesForLabel(selectedWeek):[...new Set(rows.map(i=>i.date).filter(Boolean))].sort();
@@ -10757,7 +10757,7 @@ function distributionMoveSlots(date,station='JP1017',selected=''){
 }
 function openDistributionProgramMove(monthKey,itemId){
   const found=locateDistributionProgramItem(monthKey,itemId);if(!found)return;
-  const {item,dist}=found;if(!dist){alert('A DISTRIBUIÇÃO VINCULADA A ESTE ITEM NÃO FOI ENCONTRADA.');return;}
+  const {item,dist}=found;if(jpIsGolden(item)){alert('GOLDEN BREAK: ALTERE NA PROGRAMAÇÃO MANUAL.');return;}if(!dist){alert('A DISTRIBUIÇÃO VINCULADA A ESTE ITEM NÃO FOI ENCONTRADA.');return;}
   distProgramMoveContext={sourceMonthKey:monthKey,itemId,distId:item.distributionId};
   const start=dist.startDate||dist.date||monthStartDate(monthKey),end=dist.endDate||dist.startDate||dist.date||monthEndDate(monthKey);
   const date=$('distProgramMoveDate');date.min=start;date.max=end;date.value=item.date;
@@ -10812,6 +10812,7 @@ function programMoveCanUseDate(item,monthKey,date){
 }
 function programMoveBlocked(item){
   if(!item) return 'ITEM NÃO ENCONTRADO.';
+  if(jpIsGolden(item))return 'GOLDEN BREAK: ALTERE EXCLUSIVAMENTE NA PROGRAMAÇÃO MANUAL.';
   const status=itemEffectiveStatus(item);
   if(status==='REALIZADO') return 'ITEM JÁ REALIZADO NÃO PODE SER MOVIMENTADO.';
   if(status==='CANCELADO') return 'ITEM CANCELADO NÃO PODE SER MOVIMENTADO.';
@@ -10835,7 +10836,7 @@ function executeProgramMove(itemId,targetDate,targetSlot,origin='GRADE',options=
   if(!targetProgram){alert('O HORÁRIO ESCOLHIDO NÃO EXISTE NA GRADE OFICIAL PARA ESTA DATA/EMISSORA.');return false;}
   const sourceProgram=programFromSchedule(sourceDate,sourceSlot,station)||item.program||'';
   const targetMonth=monthDataForKey(targetMonthKey);
-  const occupied=(targetMonth.items||[]).find(other=>other.id!==item.id&&normalizeChannel(other.channel)==='RÁDIO'&&normalizeStatus(other.status)!=='CANCELADO'&&itemStation(other)===station&&other.date===targetDate&&normalizeSlot(other.slot)===slot);
+  const occupied=(targetMonth.items||[]).find(other=>!jpIsGolden(other)&&other.id!==item.id&&normalizeChannel(other.channel)==='RÁDIO'&&normalizeStatus(other.status)!=='CANCELADO'&&itemStation(other)===station&&other.date===targetDate&&normalizeSlot(other.slot)===slot);
   if(occupied){
     const occupiedBlock=programMoveBlocked(occupied);
     if(occupiedBlock){alert(`O HORÁRIO ESTÁ OCUPADO POR ${occupied.prize||occupied.title||'OUTRO PRÊMIO'}, MAS ELE NÃO PODE SER TROCADO.\n\n${occupiedBlock}`);return false;}
@@ -11671,6 +11672,7 @@ function radioHalfHourFallback(d,date,fullSlot,extraPlans=[],excludeId='',statio
 function remapRadioItem(itemId){
   const item=monthData().items.find(i=>i.id===itemId);
   if(!item) return;
+  if(jpIsGolden(item)){alert('GOLDEN BREAK: ALTERE NA PROGRAMAÇÃO MANUAL.');return;}
   const dist=distributionById(item.distributionId) || {startDate:item.date,endDate:monthEndDate(),date:item.date};
   const alt=findNextFreeRadioSlot(dist,new Set(),item.id,[],itemStation(item));
   if(!alt){
@@ -12254,7 +12256,7 @@ function smartExistingItems(report){
   const range=radioGenerationEffectiveRange(d);
   if(!range.valid) return [];
   return radioItemsInPeriod(range.start,range.end)
-    .filter(item=>itemStation(item)==='JP1017')
+    .filter(item=>!jpIsGolden(item)&&itemStation(item)==='JP1017')
     .filter(item=>normalizeChannel(item.channel)==='RÁDIO')
     .filter(item=>normalizeStatus(item.status)!=='CANCELADO')
     .filter(item=>radioGenerationSlotIsFuture(item.date,item.slot))
