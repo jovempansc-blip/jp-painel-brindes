@@ -67,6 +67,13 @@
   let activeTarget = null;
   let activeDone = false;
   let footer = null;
+  function hourlyPrizeLabel(item,promo) {
+    // Campanhas mantêm a regra existente; sorteios convencionais usam o agrupamento oficial.
+    const multiple=promo || typeof studioSameSlotPrizes!=='function' || typeof allPrizeRows!=='function'
+      ? slotOf(item).minute===30
+      : studioSameSlotPrizes(allPrizeRows(),item).length>1;
+    return multiple?'PRÊMIO DA MEIA HORA':'PRÊMIO DA HORA';
+  }
   function sync() {
     // Somente lê o item selecionado no Estúdio (fonte oficial da renderização).
     const item = typeof currentDisplayItem !== 'undefined' ? currentDisplayItem : null;
@@ -78,12 +85,14 @@
     if(!node){
       node=document.createElement('div');
       node.className='jpRaffleFooter';
-      const isHalf=slotOf(item).minute===30;
-      const label=isHalf?'PRÊMIO DA MEIA HORA':'PRÊMIO DA HORA';
+      const label=hourlyPrizeLabel(item,promo);
       node.innerHTML=`<span class="jpRaffleLeft">${ticketSvg}<span>${label}</span></span><span class="jpRaffleRight">${clockSvg}<span data-jp-raffle-result></span></span>`;
       host.classList.add('jpRaffleTitle');
       host.appendChild(node);
     }
+    const prizeLabel=node.querySelector('.jpRaffleLeft > span');
+    const nextLabel=hourlyPrizeLabel(item,promo);
+    if(prizeLabel && prizeLabel.textContent!==nextLabel)prizeLabel.textContent=nextLabel;
     footer=node;
     activeTarget=target;
     activeDone=isComplete(item,promo);
