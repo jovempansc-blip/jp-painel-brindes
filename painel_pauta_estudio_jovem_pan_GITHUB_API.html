@@ -2774,6 +2774,17 @@ body{background-image:linear-gradient(rgba(244,246,248,.77),rgba(244,246,248,.77
 .pautaBody:has(> .titleBox > .jpRaffleFooter) > .resultCountdownBox{display:none!important}
 @media(max-width:760px){.jpMultiV2 .jpMultiHeading{flex:1 0 100%;font-size:11px!important;min-height:32px}.jpMultiV2 .jpMultiChoice{flex:1 1 115px;font-size:10px!important}.jpMultiTitleTag{font-size:10px;max-width:94%;gap:6px}}
 </style>
+<style id="jp-golden-studio-style">
+.jpGoldenAlerts:empty{display:none}.jpGoldenAlerts{display:grid;gap:4px;margin:4px 12px}
+.jpGoldenAlert{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) 90px;align-items:center;gap:8px;padding:7px 8px;border:0;border-bottom:3px solid #d8b66f;border-radius:8px;background:#191c21;color:#fff;text-align:left;cursor:pointer;font-family:"Segoe UI",Arial,sans-serif}
+.jpGoldenTag{background:#d8b66f;color:#191c21;padding:7px 9px;border-radius:7px;font-size:12px;font-weight:900;white-space:nowrap}
+.jpGoldenCopy{display:grid;gap:3px;min-width:0}.jpGoldenCopy b{color:#e1c58d;font-size:11px;font-weight:900}.jpGoldenCopy strong{font-size:12px;line-height:1.2;color:#fff;overflow-wrap:anywhere}
+.jpGoldenClock{display:grid;justify-items:center;text-align:center;color:#e1c17c;gap:3px;min-width:0}.jpGoldenClock b{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}.jpGoldenClock small{font-size:9px;white-space:nowrap}
+.jpGoldenUrgent .jpGoldenClock{animation:jpGoldenPulse 1.5s ease-in-out infinite}@keyframes jpGoldenPulse{50%{opacity:.65}}
+@media(prefers-reduced-motion:reduce){.jpGoldenUrgent .jpGoldenClock{animation:none}}
+.jpGoldenTitle{background:#f9f6ee!important;border-left-color:#c6a15e!important}.jpGoldenTitle .jpMultiTitleTag b{color:#87672d;background:#f4e7cb;border-color:#d8c196}.jpGoldenTitle .jpRaffleLeft::before{background:#191c21}.jpGoldenTitle .jpRaffleLeft{color:#e1bf7e}.jpGoldenTitle .jpRaffleFooter{background:#eee1c6}.jpGoldenBack{color:#906b2c;background:#fff7e7;border:1px solid #d8c196;border-radius:9px;padding:7px 12px;font-weight:800;cursor:pointer}
+@media(max-width:540px){.jpGoldenAlert{grid-template-columns:auto minmax(0,1fr) 68px;gap:5px}.jpGoldenTag{font-size:9px;padding:5px}.jpGoldenCopy b,.jpGoldenCopy strong{font-size:10px}.jpGoldenClock b{font-size:12px}.jpGoldenClock small{font-size:8px}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -5464,7 +5475,7 @@ function isScheduledStudioPrize(item){
 }
 function allPrizeRows(){
   const items=[...studioPublishedPrizeItems()]
-    .filter(isScheduledStudioPrize);
+    .filter(i=>!jpStudioGolden(i)&&isScheduledStudioPrize(i));
   const virtualResults=promoResultVirtualRows();
   return [...items,...virtualResults]
     .sort((a,b)=>itemDateTime(a)-itemDateTime(b)||upper(a.program).localeCompare(upper(b.program)));
@@ -5560,7 +5571,7 @@ function removeWinnerInput(index){
   renderWinnerInputs(values);
 }
 function studioWinnerMoveCandidates(item){return studioPublishedPrizeItems().filter(row=>row&&row.id!==item?.id&&row.date===item?.date&&row.sourceType!=='promo-result'&&!upper(row.winnerName||'')&&!(Array.isArray(row.winnerNames)&&row.winnerNames.length)).sort((a,b)=>minutesOf(a.slot)-minutesOf(b.slot)||upper(a.title||'').localeCompare(upper(b.title||'')));}
-function fillWinnerMoveTargets(item){const select=$('winnerMoveTargetSelect');if(!select)return;const rows=studioWinnerMoveCandidates(item);select.innerHTML=rows.length?rows.map(row=>`<option value="${esc(row.id)}">${esc(formatStudioTime(row.slot))} · ${esc(upper(row.title||row.prize||'PRÊMIO'))}</option>`).join(''):'<option value="">NENHUM OUTRO PRÊMIO DISPONÍVEL NESTE DIA</option>';$('confirmMoveWinnerBtn').disabled=!rows.length;}
+function fillWinnerMoveTargets(item){const select=$('winnerMoveTargetSelect');if(!select)return;const rows=studioWinnerMoveCandidates(item);select.innerHTML=rows.length?rows.map(row=>`<option value="${esc(row.id)}">${esc(jpStudioGolden(row)?'GOLDEN BREAK '+row.goldenBreakTime:formatStudioTime(row.slot))} · ${esc(upper(row.title||row.prize||'PRÊMIO'))}</option>`).join(''):'<option value="">NENHUM OUTRO PRÊMIO DISPONÍVEL NESTE DIA</option>';$('confirmMoveWinnerBtn').disabled=!rows.length;}
 function openWinnerModal(){
   const item=currentItemRecord();if(!item)return;initWinnerBank(true);const existing=existingWinnerNames(item),editing=existing.length>0;renderWinnerInputs(existing);$('winnerModalTitle').textContent=editing?'CORRIGIR GANHADOR(ES)':'INDICAR GANHADOR(ES)';$('winnerModalHint').textContent=editing?'CORRIJA O NOME, MOVA PARA O PRÊMIO CORRETO OU REMOVA O REGISTRO. TODAS AS TELAS SERÃO SINCRONIZADAS.':'DIGITE O NOME DO OUVINTE SORTEADO. USE O BOTÃO + QUANDO HOUVER MAIS DE UM GANHADOR PARA O MESMO HORÁRIO.';$('winnerCorrectionTools').hidden=!editing;$('winnerMovePanel').hidden=true;fillWinnerMoveTargets(item);$('saveWinnerBtn').textContent=editing?'SALVAR CORREÇÃO':'SALVAR GANHADOR(ES)';$('winnerModal').classList.add('show');setTimeout(()=>document.querySelector('.winnerNameField')?.focus(),30);
 }
@@ -5646,6 +5657,7 @@ async function saveWinner(){
       patch.stockUnits=Number(item.stockUnits)||Math.max(1,Number(item.qty)||1)*patch.returnUnitsPerWinner;
     }
     await commitStudioOutcomeAtomic({collection:'items',recordId:item.id,patch,names,context});
+    if(jpStudioGolden(item))jpGoldenClose();
     render();
   }catch(error){
     console.error('ERRO AO SALVAR GANHADORES:',error);
@@ -5663,10 +5675,23 @@ async function saveWinner(){
   }
 }
 // AV58.1.19: vários prêmios na mesma hora; seleção individual preserva o ID e o histórico.
+// Golden Break — seleção explícita e independente da pauta convencional.
+let jpGoldenSelectedId='',jpGoldenResume=null;
+function jpStudioGolden(i){return i?.drawMode==='golden-break';}
+function jpStudioGoldenMs(i){const m=String(i?.goldenBreakTime||'').match(/^([01]\d|2[0-3])H([0-5]\d)$/);return m?Date.parse(i.date+'T'+m[1]+':'+m[2]+':00'):NaN;}
+function jpStudioGoldenRows(){return studioPublishedPrizeItems().filter(i=>jpStudioGolden(i)&&isScheduledStudioPrize(i)&&upper(i.status)!=='CANCELADA'&&Number.isFinite(jpStudioGoldenMs(i)));}
+function jpGoldenPending(i){return !['REALIZADO','CANCELADO','CANCELADA','ENTREGUE','RETIRADO'].includes(upper(i.status))&&!i.resultAt&&existingWinnerNames(i).length<winnerCapacity(i);}
+function jpGoldenAlerts(now=new Date()){return jpStudioGoldenRows().filter(i=>i.date===dateISO(now)&&jpGoldenPending(i)&&jpStudioGoldenMs(i)<new Date(now.getFullYear(),now.getMonth(),now.getDate(),now.getHours()+1).getTime()).sort((a,b)=>jpStudioGoldenMs(a)-jpStudioGoldenMs(b));}
+function jpGoldenClock(i,now=Date.now()){const delta=jpStudioGoldenMs(i)-now;return delta>0?{label:String(Math.ceil(delta/60000)).padStart(2,'0')+' MIN',cls:delta<=60000?'jpGoldenUrgent':''}:delta>=-60000?{label:'AGORA',cls:'jpGoldenUrgent'}:{label:'PENDENTE',cls:''};}
+function jpGoldenAlertMarkup(){const rows=jpGoldenAlerts();return rows.map(i=>{const c=jpGoldenClock(i);return '<button type="button" class="jpGoldenAlert '+c.cls+'" data-jp-golden-open="'+esc(i.id)+'"><span class="jpGoldenTag">ϟ GOLDEN BREAK</span><span class="jpGoldenCopy"><b>SORTEIO NO BREAK COMERCIAL '+esc(i.goldenBreakTime)+' HORAS</b><strong>'+esc(studioReadingText(i,'title'))+'</strong></span><span class="jpGoldenClock"><b>'+c.label+'</b><small>INTERVALO '+esc(i.goldenBreakTime)+'</small></span></button>';}).join('');}
+function jpGoldenOpen(id){if(studioConsultOtherDate()||studioReadSaving||studioResultSaving||studioCampaignContext||studioReadContext||studioReadingMenuActive()||$('winnerModal')?.classList.contains('show'))return;const row=jpGoldenAlerts().find(i=>i.id===id);if(!row)return;if(!jpGoldenSelectedId)jpGoldenResume={manual,manualHourDateMs,selectedIndex,selectedPromoId,studioSelectedPrizeId,studioReadSheetPromoId};jpGoldenSelectedId=id;selectedPromoId=null;studioReadSheetPromoId=null;render();}
+function jpGoldenClose(){const resume=jpGoldenResume;jpGoldenSelectedId='';jpGoldenResume=null;if(resume){({manual,manualHourDateMs,selectedIndex,selectedPromoId,studioSelectedPrizeId,studioReadSheetPromoId}=resume);}}
+function jpGoldenCardFooter(i){const c=jpGoldenClock(i);return '<div class="jpRaffleFooter jpGoldenFooter"><span class="jpRaffleLeft">ϟ GOLDEN BREAK</span><span class="jpRaffleRight">RESULTADO '+(jpGoldenPending(i)?c.label:'CONFIRMADO')+'</span></div>';}
+
 let studioSelectedPrizeId='';
 function studioSameSlotPrizes(rows,item){
   const anchor=slotParts(item?.slot);
-  if(!item||!anchor||item.sourceType==='promo-result')return [];
+  if(!item||!anchor||jpStudioGolden(item)||item.sourceType==='promo-result')return [];
   const station=normalizeStationValue(item.station||STUDIO_STATION);
   const seen=new Set();
   return rows.filter(i=>i?.id&&!i.__virtual&&i.sourceType!=='promo-result'&&i.date===item.date&&normalizeStationValue(i.station||STUDIO_STATION)===station&&['RÁDIO','RADIO'].includes(upper(i.channel||'RÁDIO'))&&!['CANCELADO','CANCELADA'].includes(upper(i.status||''))&&slotParts(i.slot)?.hour===anchor.hour).sort((a,b)=>slotParts(a.slot).minute-slotParts(b.slot).minute).filter(i=>{if(seen.has(i.id))return false;seen.add(i.id);return true;});
@@ -5710,6 +5735,7 @@ function studioMultiPrizeMarkup(rows,item){
   return `<nav class="studioMultiPrizes jpMultiV2" aria-label="PRÊMIOS DESTE HORÁRIO"><span class="jpMultiHeading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 10 3l4 4a2 2 0 0 0 3 3l4 4-7 7-4-4a2 2 0 0 0-3-3z"/><path d="m11 9 4 4"/></svg>${hour} · ${group.length} PRÊMIOS NESTE HORÁRIO</span>${group.map((i,index)=>{const status=jpMultiResultStatus(i);return `<button type="button" data-studio-select-prize="${esc(i.id)}" data-done="${status.done?'1':'0'}" class="jpMultiChoice ${i.id===item.id?'active':''}" title="${esc(itemTitle(i))}" aria-pressed="${i.id===item.id?'true':'false'}"><span class="jpMultiName">${index+1}º PRÊMIO · ${esc(jpMultiShortName(i))}</span><span class="jpMultiStatus">${esc(formatStudioTime(i.slot))} · ${esc(status.label)}</span></button>`;}).join('')}</nav>`;
 }
 function step(delta){
+  if(jpGoldenSelectedId){jpGoldenClose();render();return;}
   const same=currentDisplayItem?studioSameSlotPrizes(allPrizeRows(),currentDisplayItem):[];
   if(same.length>1&&!studioReadSaving&&!studioResultSaving&&!studioReadContext&&!studioCampaignContext&&!studioReadingMenuActive()&&!$('winnerModal')?.classList.contains('show')){
     const n=same.findIndex(i=>i.id===currentDisplayItem.id),next=n+delta;
@@ -5735,7 +5761,7 @@ function step(delta){
 }
 
 function hideStudioShortcutLists(except=''){if(!except)closeStudioDrawer();}
-function studioShortcutClick(event,type){if(event){event.preventDefault();event.stopPropagation();}if(type==='promo'&&!ALLOW_PROMO_SHORTCUT)return;toggleStudioDrawer(type);}
+function studioShortcutClick(event,type){if(jpGoldenSelectedId){jpGoldenClose();render();}if(event){event.preventDefault();event.stopPropagation();}if(type==='promo'&&!ALLOW_PROMO_SHORTCUT)return;toggleStudioDrawer(type);}
 function studioPautaItemClick(event,promoId){if(event){event.preventDefault();event.stopPropagation();}startPromoRead(promoId);}
 window.studioShortcutClick=studioShortcutClick;
 window.studioPautaItemClick=studioPautaItemClick;
@@ -5834,7 +5860,9 @@ function render(){
   renderStudioDateStamp();
   const rows=allPrizeRows();
   let item=null;
-  if(studioCampaignContext){item=studioCampaignDisplayItem();}
+  if(jpGoldenSelectedId){item=jpStudioGoldenRows().find(i=>i.id===jpGoldenSelectedId)||null;if(!item)jpGoldenClose();}
+  if(item&&jpStudioGolden(item)){}
+  else if(studioCampaignContext){item=studioCampaignDisplayItem();}
   else if(studioReadContext){
     const target=new Date(`${studioReadContext.date}T${timeToHHMM(studioReadContext.slot)}:00`);
     const found=itemForDate(rows,target);selectedIndex=found.idx;item=found.item;
@@ -5858,7 +5886,7 @@ function render(){
   if(sameHourPrizes.length>1&&!studioCampaignContext&&!studioReadContext&&!studioReadingMenuActive()){
     const chosen=studioChooseHourlyDefault(sameHourPrizes,item,studioSelectedPrizeId);
     item=chosen;selectedIndex=rows.indexOf(chosen);
-  }else if(sameHourPrizes.length<2)studioSelectedPrizeId='';
+  }else if(sameHourPrizes.length<2&&!jpStudioGolden(item))studioSelectedPrizeId='';
   currentDisplayItem=item;
   if(!studioCampaignContext && selectedPromoId && item && !allPautasForItemHour(item,true).some(p=>p.id===selectedPromoId)){
     selectedPromoId=null;studioReadContext=null;
@@ -5884,15 +5912,15 @@ function render(){
     ` : isVirtual ? `
       <div class="emptyStudioBox"><strong>SEM PAUTA PARA ESTE HORÁRIO</strong><span>NENHUM PRÊMIO, PROMOÇÃO OU MERCHAN CADASTRADO PARA ${manual?'ESTA DATA E HORÁRIO':'AGORA'}.</span></div>
     ` : `
-      <div class="titleBox">${jpMultiTitleMarkup(rows,item)}<h1 class="title" data-jp-official-reading="title" style="${studioReadingInlineStyle(item,'title')}">${esc(studioReadingText(item,'title'))}</h1></div>
+      <div class="titleBox ${jpStudioGolden(item)?'jpRaffleTitle jpGoldenTitle':''}">${jpStudioGolden(item)?'<div class="jpMultiTitleTag"><b>GOLDEN BREAK · AÇÃO ESPECIAL</b></div>':jpMultiTitleMarkup(rows,item)}<h1 class="title" data-jp-official-reading="title" style="${studioReadingInlineStyle(item,'title')}">${esc(studioReadingText(item,'title'))}</h1>${jpStudioGolden(item)?jpGoldenCardFooter(item):''}</div>${jpStudioGolden(item)?'<button type="button" class="jpGoldenBack" data-jp-golden-back>← VOLTAR À PAUTA CONVENCIONAL</button>':''}
       <div class="descBox"><p class="desc" data-jp-official-reading="desc" style="${studioReadingInlineStyle(item,'desc')}">${esc(studioReadingText(item,'desc'))}</p></div>
-      ${winnerBlock || studioResultCountdownBox(item)}
+      ${winnerBlock || (jpStudioGolden(item)?'':studioResultCountdownBox(item))}
       <div class="pautaActions"><button class="winnerBtn" id="markWinnerBtn" type="button" aria-label="${item.winnerName ? 'GANHADOR REGISTRADO' : 'INDICAR GANHADOR'}" title="${item.winnerName ? 'GANHADOR REGISTRADO · BOTÃO DIREITO NO NOME PARA CORRIGIR' : 'INDICAR GANHADOR'}"><span class="trophy">🏆</span></button></div>
     `;
   $('pautaPanel').innerHTML=`
     <div class="studioTopRegion">
     <div class="pautaHead">
-      <button class="pautaTime ${timeClass(item)}" id="studioTimeSelect" type="button" aria-label="VER TODOS OS HORÁRIOS DA PROGRAMAÇÃO" title="ABRIR GRADE DE HORÁRIOS" onclick="studioOpenConsultTime(event)">${esc(formatStudioTime(item.slot))}</button>
+      <button class="pautaTime ${timeClass(item)}" id="studioTimeSelect" type="button" aria-label="VER TODOS OS HORÁRIOS DA PROGRAMAÇÃO" title="ABRIR GRADE DE HORÁRIOS" onclick="studioOpenConsultTime(event)">${esc(jpStudioGolden(item)?item.goldenBreakTime:formatStudioTime(item.slot))}</button>
       <div class="pautaProgram">${promo ? (isMerchan(promo)?'MERCHAN':upper(promo.kind||promo.promoKind||promo.type||'')==='PAUTA'?'PAUTA':'PROMOÇÃO') : isVirtual ? 'SEM PAUTA' : esc(upper(item.program||'PROGRAMA'))}</div>
       <div class="headNav">
         ${ALLOW_PROMO_SHORTCUT ? `<div class="promoListWrap"><button class="promoListBtn ${studioDrawerMode==='promo'?'active':''} ${studioDrawerPendingCount('promo',item)>0?'hasPending':''}" id="promoListBtn" type="button" onclick="studioShortcutClick(event,\'promo\')" aria-label="PAUTAS PROMOCIONAIS" title="P = PAUTAS PROMOCIONAIS"><span class="studioShortcutGlyph" aria-hidden="true">P</span></button></div>` : ''}
@@ -5905,6 +5933,7 @@ function render(){
       </div>
     </div>
     ${buildStudioContext(item,promo)}
+    <div class="jpGoldenAlerts" id="jpGoldenAlerts">${jpGoldenAlertMarkup()}</div>
     </div>
     <div class="studioLayoutShell ${studioDrawerMode&&!studioReadingMenuActive()?'drawerOpen':''}">
       <aside class="studioSideRail left" id="studioSidePromoRail" hidden></aside>
@@ -5989,6 +6018,7 @@ $('winnerModal').addEventListener('keydown',e=>{
 });
 
 document.addEventListener('click',e=>{
+  const gb=e.target.closest('[data-jp-golden-open]');if(gb){e.preventDefault();jpGoldenOpen(gb.dataset.jpGoldenOpen);return;}if(e.target.closest('[data-jp-golden-back]')){jpGoldenClose();render();return;}
   const shortcut=e.target.closest('#promoListBtn,#merchanListBtn,#historyListBtn,#studioPendingBellBtn,#studioCampaignBtn');
   if(shortcut){
     if(shortcut.id==='studioCampaignBtn')return studioShortcutClick(e,'campaigns');
@@ -6013,7 +6043,7 @@ window.addEventListener('focus',()=>syncStateFromApi(true));
 window.addEventListener('online',()=>syncStateFromApi(true));
 window.addEventListener('offline',()=>{firebaseConnected=false;});
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) syncStateFromApi(true); });
-setInterval(()=>{ if(!document.hidden) refreshStudioCountdownClocks(); },1000);
+setInterval(()=>{ if(!document.hidden){refreshStudioCountdownClocks();const g=$('jpGoldenAlerts');if(g){const next=jpGoldenAlertMarkup();if(g.innerHTML!==next)g.innerHTML=next;}} },1000);
 setInterval(()=>{
   const hk=currentHourKey();
   if(hk!==lastHourKey&&!studioReadContext&&!studioReadSaving&&!studioCampaignContext&&!studioResultSaving&&!$('winnerModal')?.classList.contains('show')){
@@ -6042,7 +6072,7 @@ initFirebaseSync();
 initWinnerBank(false);
 </script>
 <!-- AV-57.6.6.24 · FIREBASE ÚNICO + LISTENERS RTDB GRANULARES -->
-<script src="assets/jp-estudio-rodape-aprovado.js?v=JP_20261124_DUPLO"></script>
+<script src="assets/jp-estudio-rodape-aprovado.js?v=JP_GOLDEN_BREAK_QA_20261222"></script>
 <script id="jp-studio-prize-autofit-script">
 (() => {
   'use strict';
