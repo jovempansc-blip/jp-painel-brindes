@@ -1,0 +1,168 @@
+/* AV60 — quatro ambientes. Estilos restritos a estas páginas. */
+body.jp{--base:#f2f5f9;--card:white;--soft:#f6f8fb;--ink:#17253b;--muted:#526780;--line:#dce3ed;--accent:#b90033;--tint:#fff0f4;background:var(--base)!important;color:var(--ink);font-family:Arial,sans-serif!important}
+body.jp:before,body.jp:after{background:none!important;pointer-events:none}
+body.jp .wrap{width:100%!important;max-width:1580px!important;padding:0 2.4vw 30px!important;margin:0 auto!important}
+body.jp button:focus-visible{outline:3px solid #2f8dd5!important;outline-offset:2px}
+body.jp :is(.panel,.receptionUnifiedHeader,.receptionCampaignSection,.receptionToolbar,.resultCard,.executiveHeader){border:1px solid var(--line)!important;border-radius:16px!important;box-shadow:0 3px 12px #13284104!important;background:var(--card)!important}
+body.jp .hero{display:flex!important;align-items:center!important;justify-content:space-between!important;padding:12px 0!important;margin:0!important;border:0!important;box-shadow:none!important;background:none!important;min-height:0!important;border-radius:0!important}
+body.jp .hero:before,body.jp .hero:after{display:none!important}
+body.jp .hero img.heroLogo{width:232px!important;height:45px!important;max-width:100%!important}
+.jpClockWrap{display:flex;align-items:center;gap:10px;z-index:1}
+.jpClockWrap button{min-height:38px;min-width:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font:700 13px Arial;color:var(--ink);cursor:pointer;padding:0 12px}
+#jpClock{font:700 31px/1 Arial;font-variant-numeric:tabular-nums;color:var(--ink);letter-spacing:-1px;padding-left:14px;margin-left:6px;border-left:1px solid var(--line)}
+body.jp #pautaPanel{height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important}
+body.jp #pautaPanel .pautaHead{background:var(--card)!important;border-radius:16px 16px 0 0!important;box-shadow:none!important;border-bottom:1px solid var(--line)!important;min-height:70px!important;padding:10px 20px!important}
+body.jp #pautaPanel .pautaProgram{color:var(--ink)!important;letter-spacing:-.025em!important;font-size:clamp(19px,2vw,30px)!important;text-shadow:none!important}
+body.jp #pautaPanel .pautaTime.time-now{color:var(--accent)!important;text-shadow:none!important;font:800 38px Arial!important;letter-spacing:-1px!important}
+body.jp #pautaPanel .studioContextBar{padding:8px!important;background:var(--soft)!important;border-color:var(--line)!important}
+body.jp #pautaPanel .studioContextBar>*{font-size:12px!important}
+body.jp #pautaPanel .studioLayoutShell,body.jp #pautaPanel .studioMainColumn{background:var(--card)!important;height:auto!important;max-height:none!important;min-height:0!important;border-radius:16px}
+body.jp.studio #pautaPanel .studioLayoutShell{padding:16px!important;gap:16px!important}
+body.jp #pautaPanel .studioMainColumn .pautaBody{padding:clamp(18px,2vw,36px)!important;gap:20px!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;min-height:0!important;height:auto!important;max-height:none!important;background:var(--card)!important;box-shadow:none!important}
+body.jp #pautaPanel .studioMainColumn .pautaBody :is(.titleBox,.descBox){background:transparent!important;box-shadow:none!important;min-height:0!important;height:auto!important;max-height:none!important;border:0!important;flex:none!important;padding:0!important;overflow:visible!important}
+body.jp #pautaPanel .studioMainColumn .pautaBody .titleBox{border-bottom:1px solid var(--line)!important;padding:0 0 18px!important;border-radius:0!important}
+body.jp #pautaPanel .pautaBody :is(.desc,.title){line-height:1.44!important;overflow-wrap:anywhere;white-space:pre-line!important;max-height:none!important;overflow:visible!important;width:100%!important;text-align:left!important}
+body.jp #pautaPanel .pautaBody .title{line-height:1.14!important;letter-spacing:-.03em!important}
+body.jp #pautaPanel .pautaBody .desc[style*="font-size:20px"]{font-size:clamp(22px,1.9vw,30px)!important;font-weight:500!important;color:var(--ink)!important}
+body.jp.jpLarge #pautaPanel .studioMainColumn .pautaBody .desc{font-size:clamp(30px,3vw,52px)!important}
+body.jp #pautaPanel .pautaBody .pautaActions{position:static!important;display:flex!important;justify-content:flex-end!important;width:100%!important;margin:0!important}
+body.jp #pautaPanel .pautaBody #markWinnerBtn{width:auto!important;min-width:170px!important;position:static!important;display:inline-flex!important;align-items:center;justify-content:center;gap:9px;background:#b90033!important;border:none!important;box-shadow:none!important;height:46px!important;color:white!important;border-radius:11px!important;padding:0 17px!important}
+body.jp #markWinnerBtn:after{content:attr(aria-label)!important;font:700 13px Arial!important;color:white!important;position:static!important}
+body.jp #markWinnerBtn .trophy{font-size:18px!important;filter:none!important}
+body.jp #pautaPanel .resultCountdownBox{box-shadow:none!important;background:var(--tint)!important;border:none!important;border-radius:10px!important;padding:12px!important;width:100%!important;min-height:0!important;margin:0!important}
+body.jp #pautaPanel .resultCountdownCopy{display:flex!important;align-items:center;justify-content:center;gap:14px;color:var(--accent)!important}
+body.jp #pautaPanel .resultCountdownCopy strong{font-size:26px!important}
+body.jp #pautaPanel .studioSideRail{background:var(--soft)!important;border:1px solid var(--line)!important;border-radius:14px!important;box-shadow:none!important}
+body.jp #pautaPanel .studioSideRailToggle{background:var(--soft)!important;color:var(--ink)!important;border:none!important}
+body.jp #pautaPanel .studioSideRailCard.pending{background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;box-shadow:none!important}
+body.jp #pautaPanel :is(.studioSideRailName,.studioSideRailLabel strong){font-size:12px!important;line-height:1.4!important;color:var(--ink)!important}
+body.jp.news{--accent:#1950a1;--tint:#eaf3ff}
+body.jp.news #pautaPanel .pautaHead{background:#102c50!important}
+body.jp.news #pautaPanel .pautaHead :is(.pautaTime.time-now,.pautaProgram){color:white!important}
+body.jp.news .studioReadCenter{padding:20px;background:var(--soft);border:1px solid var(--line);border-radius:14px}
+body.jp.news .studioReadCenterHead{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:14px}
+body.jp.news .studioReadCenterHead div span,.studioReadSlot{display:block;font-size:11px;margin-top:8px;line-height:1.4;color:var(--muted)}
+.studioReadSlot strong{margin-right:10px}
+.studioReadPendingCount{background:#ffedcf;color:#7e4807;font:bold 11px Arial;padding:7px;border-radius:8px}
+.studioReadCenterList{display:grid;gap:10px;margin-top:14px}
+.studioReadCenterCard{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:grid;gap:6px;text-align:left;color:var(--ink);cursor:pointer}
+.studioReadCenterCard :is(small,em){color:var(--muted);font:11px/1.4 Arial}
+.studioReadCenterCard .studioReadType{font:bold 10px Arial;color:var(--accent);letter-spacing:1px}
+.studioReadCenterCard b{font-size:15px}
+.studioReadCenterCard.read{border-left:4px solid #21986b}
+.studioReadCenterCard.missed{border-left:4px solid #bb1537}
+@media(min-width:960px){
+ body.jp.news #pautaPanel .studioLayoutShell{display:grid!important;grid-template-columns:minmax(0,1fr) 340px!important;gap:20px!important;padding:14px!important;align-items:start!important}
+ body.jp.news #pautaPanel .studioMainColumn{min-width:0}
+ body.jp.news #pautaPanel .pautaHead{border-radius:12px!important}
+}
+body.jp.jpDark{--base:#0c1422;--card:#152239;--soft:#101c2f;--ink:#f2f6ff;--line:#32435b;--muted:#c2cede;--accent:#ff86a3;--tint:#41273c}
+body.jp.jpDark .hero img.heroLogo{background:white!important;mix-blend-mode:normal!important;padding:4px 10px!important;border-radius:8px!important}
+body.jp.jpDark #pautaPanel .pautaBody :is(.desc,.title),body.jp.jpDark #pautaPanel .resultCountdownCopy>*{color:var(--ink)!important}
+body.jp :is(.modalCard,.receptionModalCard,.studioConsultPicker,.studioPendingDialog){border-radius:16px!important;border:1px solid #dce3ec!important;background:white!important;color:#16243a!important;box-shadow:0 18px 60px #0b203432!important}
+body.jp :is(.modalBackdrop.show,.receptionModal:not([hidden]),.studioPendingBackdrop:not([hidden])){background:#0a192970!important;backdrop-filter:blur(4px)}
+body.jp :is(.modalBtn,.pickupBtn){border-radius:9px!important;min-height:36px!important}
+body.jp:is(.recepcao,.direcao) .wrap{padding-top:18px!important}
+body.jp .receptionUnifiedHeader,body.jp .executiveHeader{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:18px!important;padding:18px 22px!important;min-height:0!important;margin-bottom:16px!important;flex-wrap:wrap}
+body.jp .receptionUnifiedHeader:before{display:none!important}
+body.jp .receptionUnifiedHeader .logoBar{background:none!important;margin:0!important;padding:0!important;box-shadow:none!important;border:none!important;width:220px!important}
+body.jp .receptionUnifiedHeader .mainBlock{text-align:left!important;flex:1}
+body.jp .mainBlock h2,body.jp .brandCopy h1{font:700 19px/1.25 Arial!important;letter-spacing:-.4px!important;color:var(--ink)!important}
+body.jp .mainBlock p{font-size:11px!important;line-height:1.4!important}
+body.jp .receptionToolbar{display:grid!important;grid-template-columns:minmax(285px,1fr) 2fr!important;align-items:center!important;gap:16px!important;padding:18px!important}
+body.jp .searchField label{font:bold 11px Arial!important;letter-spacing:1px!important}
+body.jp #searchFilter{border:1px solid #a4b3c7!important;border-radius:10px!important;width:100%!important;font-size:14px!important;height:45px!important;background:#f8fafc!important}
+body.jp #receptionStats{display:grid!important;grid-template-columns:repeat(5,1fr)!important;gap:8px!important}
+body.jp #receptionStats .statMonthLabel{grid-column:1/-1;padding:0!important;justify-self:start;min-height:0!important;line-height:1!important;height:auto!important;background:none!important;border:none!important;font-size:11px!important;color:var(--muted)!important}
+body.jp #receptionStats button.statChip{display:flex!important;background:#f4f7fb!important;border-radius:10px!important;justify-content:center!important;gap:9px!important;padding:10px 5px!important;color:var(--muted)!important;font-size:11px!important;min-height:46px!important;box-shadow:none!important;border:1px solid var(--line)!important}
+body.jp #receptionStats button strong{font:700 20px Arial!important;color:inherit!important;order:-1}
+body.jp #receptionStats button.active{background:var(--ink)!important;color:white!important}
+body.jp .receptionCampaignSection{padding:16px 20px!important;margin-top:16px!important}
+body.jp .receptionCampaignHeading h2{font-size:14px!important;color:var(--ink)!important}
+body.jp .receptionCampaign summary{padding:12px 14px!important}
+body.jp .receptionCampaign summary span{font-size:12px!important}
+.jpResults{font:700 21px Arial!important;letter-spacing:-.5px!important;margin:24px 0 12px!important}
+body.jp .resultCard{padding:14px 20px!important;min-height:86px!important}
+body.jp .resultCard .time{font-size:26px!important}
+body.jp .resultCard .prizeText strong{font-size:16px!important;color:var(--ink)!important}
+body.jp .resultCard .resultNameTag{font-size:18px!important}
+body.jp .resultCard .pickupBtn{font-size:11px!important;background:#b90033!important;padding:9px 16px!important;box-shadow:none!important}
+body.jp .resultCard.status-retirado{background:#eff9f4!important;border-color:#cae5d8!important}
+body.jp .resultCard .undoPickupBtn{font-size:10px!important}
+body.jp .executiveHeader .brandBlock{display:flex!important;align-items:center!important;gap:14px!important;width:auto!important;min-width:0!important;flex:1}
+body.jp .executiveHeader img.brandLogo{width:190px!important;flex:none!important}
+body.jp .executiveHeader .brandCopy h1{text-align:left!important;white-space:normal!important;max-width:255px!important;font-size:17px!important}
+body.jp .executiveHeader .headerFilters{display:flex!important;align-items:center!important;width:auto!important;gap:12px!important;flex-wrap:wrap}
+body.jp .executiveHeader .field{width:148px!important;min-width:0!important}
+body.jp .executiveHeader .control{min-width:0!important;width:100%!important;font-size:12px!important;padding:7px!important}
+body.jp .executiveHeader .syncBlock{display:grid!important;gap:6px!important;justify-items:center!important;width:174px!important;text-align:center!important}
+body.jp .executiveHeader .updated{font-size:10px!important;white-space:normal!important;overflow-wrap:anywhere}
+body.jp.direcao .tabs{background:white!important;border:1px solid var(--line)!important;border-radius:12px!important;justify-content:flex-start!important;display:flex!important;gap:4px!important;padding:0 14px!important}
+body.jp.direcao .tabs .tab{background:none!important;box-shadow:none!important;border:none!important;border-radius:0!important;color:var(--muted)!important;padding:14px 20px!important;font-size:12px!important}
+body.jp.direcao .tabs .tab.active{box-shadow:inset 0 -3px var(--accent)!important;color:var(--accent)!important}
+.jpOverview{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:15px 0}
+.jpOverview>div{background:white;padding:16px 18px;border-radius:13px;border:1px solid var(--line);display:flex;align-items:center;gap:14px}
+.jpOverview span{font:700 12px/1.3 Arial;color:var(--muted);text-transform:uppercase}
+.jpOverview strong{font:700 28px Arial;order:-1;color:var(--ink)}
+.jpOverview>div:last-child strong{color:#10795c}
+.jpOverview strong.negative{color:#b50032!important}
+body.jp.direcao .panelHead{background:white!important;padding:16px 20px!important}
+body.jp.direcao h2{font-size:19px!important;color:var(--ink)!important}
+body.jp.direcao .panelHead p{font-size:11px!important;color:var(--muted)!important}
+body.jp.direcao .panelBody{padding:14px!important}
+body.jp.direcao .tableWrap{overflow:auto!important;max-width:100%!important}
+body.jp.direcao thead th{background:#edf2f7!important;font-size:10px!important;color:#48617a!important;min-height:38px!important}
+body.jp.direcao .distMainTable td{font-size:12px!important}
+body.jp.direcao .distPrizeStatusCard.active{background:#f6faf9!important;border-color:#d5e9df!important}
+body.jp.direcao .directionReadonlyAction{min-width:32px!important;min-height:32px!important}
+body.jp.direcao .kpi{border-radius:12px!important;border-color:var(--line)!important}
+@media(max-width:1150px){
+ body.jp .executiveHeader .brandBlock,body.jp .receptionUnifiedHeader .mainBlock{flex:auto!important}
+ body.jp .executiveHeader .headerFilters{order:3;flex-basis:100%;justify-content:center!important}
+ body.jp .receptionToolbar{grid-template-columns:1fr!important}
+ body.jp #receptionStats{grid-template-columns:repeat(5,1fr)!important}
+ body.jp .receptionUnifiedHeader .controlsBlock{margin:auto}
+}
+@media(max-width:760px){
+ body.jp .hero,body.jp .executiveHeader,body.jp .receptionUnifiedHeader{flex-direction:column!important;gap:10px!important;padding:12px!important;text-align:center!important}
+ body.jp .executiveHeader .brandBlock{flex-direction:column!important}
+ body.jp .executiveHeader .brandCopy{border:none!important;padding:0!important}
+ body.jp .executiveHeader .brandCopy h1,body.jp .receptionUnifiedHeader .mainBlock{text-align:center!important}
+ body.jp .executiveHeader .headerFilters{display:grid!important;grid-template-columns:1fr 1fr!important;width:100%!important}
+ body.jp .executiveHeader .field{width:100%!important}
+ body.jp .executiveHeader .field:last-child{grid-column:1/-1}
+ body.jp.direcao .tabs{flex-wrap:wrap!important;justify-content:center!important;padding:4px!important}
+ body.jp.direcao .tabs .tab{padding:10px 8px!important;font-size:11px!important}
+ .jpOverview{grid-template-columns:1fr 1fr;gap:7px}
+ .jpOverview>div{padding:9px;gap:8px}
+ .jpOverview strong{font-size:21px}
+ .jpOverview span{font-size:10px}
+ body.jp #receptionStats{display:flex!important;flex-wrap:wrap!important;justify-content:flex-start!important}
+ body.jp #receptionStats button.statChip{flex:1 0 90px!important;gap:4px!important;font-size:10px!important;white-space:normal!important}
+ body.jp #receptionStats .statMonthLabel{width:100%!important}
+ body.jp .resultCard{padding:14px!important}
+ body.jp #pautaPanel .pautaHead{display:flex!important;flex-wrap:wrap!important;justify-content:space-between!important;gap:8px!important;padding:10px!important}
+ body.jp #pautaPanel .pautaProgram{font-size:16px!important;flex:1}
+ body.jp #pautaPanel .headNav{display:flex!important;justify-content:center!important;flex-wrap:wrap!important;flex-basis:100%!important;gap:7px!important}
+ body.jp #pautaPanel .pautaTime.time-now{font-size:26px!important}
+ body.jp #pautaPanel .studioContextBar{display:flex!important;flex-wrap:wrap!important;height:auto!important}
+ body.jp #pautaPanel .studioLayoutShell{padding:4px!important}
+ body.jp #pautaPanel .studioMainColumn .pautaBody{padding:16px!important}
+ body.jp #pautaPanel .pautaBody .title{font-size:26px!important}
+ body.jp .jpClockWrap{gap:6px}
+ #jpClock{font-size:24px;padding-left:8px}
+}
+body.jp.studio .studioLayoutShell:not(.drawerOpen) #studioContextDrawer{display:none!important}
+body.jp #pautaPanel .studioContextDrawer{color:#17253b}
+body.jp #pautaPanel .studioSideRailToggle .studioSideRailCount{color:#17253b!important}
+body.jp .executiveHeader .headerFilters .field:first-child{width:185px!important}
+body.jp .executiveHeader .headerFilters .field:first-child .control{font-size:11px!important}
+body.jp #receptionStats [data-reception-scope]{grid-column:1/-1}
+@media(max-width:760px){
+ body.jp .executiveHeader .headerFilters .field:first-child{width:100%!important}
+ body.jp #pautaPanel .pautaHead .pautaProgram{order:0!important}
+ body.jp #pautaPanel .pautaHead .headNav{order:2!important}
+ body.jp #pautaPanel .pautaHead #studioTimeSelect{order:0!important}
+ body.jp .promoFooterList{flex-wrap:wrap!important}
+ body.jp #pautaPanel .studioLayoutShell.drawerOpen #studioContextDrawer{transform:none!important;right:10px!important;position:fixed!important}
+}

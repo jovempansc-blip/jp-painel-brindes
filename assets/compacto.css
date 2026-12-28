@@ -1,0 +1,83 @@
+@media(min-width:1220px){body{background:#f3f5f8!important;font-family:Arial!important}
+body .wrap{padding:0 32px!important;max-width:1600px!important;margin:auto!important}
+body .appHeader{flex-wrap:wrap!important;position:relative!important;display:flex!important;justify-content:space-between!important;padding:12px 0!important;margin:0!important;background:none!important;box-shadow:none!important;border:none!important;min-height:0!important}
+.appHeader .brand,.appHeader .topTools{display:flex!important;align-items:center!important;width:auto!important;margin:0!important;gap:18px!important;flex-wrap:nowrap!important}
+.appHeader .brand .logo{width:206px!important;height:45px!important;object-fit:contain!important}
+.brand .brandTitle strong{font-size:14px!important;max-width:180px;white-space:normal!important;line-height:1.25!important}
+.centralOperationHead p,.centralKpi em,.centralCardHead div span:not(#centralTodayLabel){display:none!important}
+.appHeader .topTools .globalSearchField{width:310px!important;min-width:0!important}
+.appHeader .topTools .monthHeaderField{width:155px!important;min-width:0!important}
+body #monthInput,body #globalSearchInput{font-size:12px!important;height:38px!important;background:white!important}
+body .tabs{display:flex!important;justify-content:space-between!important;background:white!important;padding:0 12px!important;border:1px solid #dee3eb!important;border-radius:12px!important;gap:0!important;margin:0!important}
+body .tabs .tabBtn{padding:15px 8px!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;font-size:11px!important;color:#48566b!important}
+body .tabs .tabBtn.active{color:#b30931!important;box-shadow:inset 0 -3px #ba0833!important}
+body main{margin:0!important;padding:0!important}
+#view-central .centralOperationPanel,#view-central .panelBody,#view-central .panelHead{background:none!important;box-shadow:none!important;border:none!important;padding:0!important;margin:0!important;gap:16px!important}
+#view-central .panelHead{padding:22px 0 16px!important}
+#view-central h2{font-size:26px!important;letter-spacing:-.7px!important;text-transform:none!important}
+#view-central .centralMonthBadge{background:none!important;border:none!important;color:#516078!important;font-size:13px!important}
+#view-central .centralKpi{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:15px!important;background:white!important;border-radius:14px!important;padding:17px 20px!important;min-height:0!important;height:auto!important}
+#view-central .centralKpi strong{order:-1;font-size:30px!important;margin:0!important}
+#view-central .centralKpi span{font-size:12px!important;color:#43506a!important}
+#view-central .centralKpi:after{content:'›';margin-left:auto;color:#7b889b;font-size:20px}
+#view-central .attention{background:#fff5e4!important;border-color:#f2dcba!important}
+#view-central .centralOperationGrid{grid-template-columns:1.55fr 1fr!important;gap:18px!important;margin:16px 0 0!important;align-items:start!important}
+#view-central .centralTodayCard{grid-area:1/1/3/2}
+#view-central .centralOperationCard,#view-central .centralQuickGrid{background:white!important;border:1px solid #dde3ea!important;border-radius:16px!important;box-shadow:0 3px 8px #25345204!important;padding:18px!important;margin:0!important}
+#view-central .centralCardHead strong,#view-central .centralQuickGrid h3{font:700 18px Arial!important;text-transform:none!important;color:#1b2434!important;letter-spacing:-.3px!important;margin:0!important}
+#view-central .centralCardHead{padding:0 0 12px!important}
+#view-central .centralCardHead button{font-size:11px!important;padding:10px 14px!important}
+#view-central .centralTodayList,#view-central .centralAttentionList{max-height:430px!important;overflow:auto!important;gap:0!important}
+#view-central .centralTodayItem{grid-template-columns:84px 1fr auto!important;min-height:62px!important;padding:10px 14px!important;border-radius:0!important;border:0!important;border-bottom:1px solid #eaeef3!important}
+#view-central .centralTodayItem time{font-size:18px!important;color:#273448!important}
+#view-central .centralTodayItem strong,#view-central .centralAttentionOpen strong{font-size:14px!important;text-transform:none!important;letter-spacing:0!important}
+#view-central .centralTodayItem div span,#view-central .centralAttentionOpen span,#centralTodayLabel{font-size:11px!important;color:#62718a!important}
+#view-central .centralTodayItem.next{background:#fff0f3!important;border-radius:9px!important;box-shadow:inset 4px 0 #bf0032!important}
+#view-central .next time{color:#b20030!important}
+#view-central .next strong:after{content:"PRÓXIMA";background:#b5002e;color:white;font-size:10px;margin-left:14px;padding:4px 8px;border-radius:5px}
+#view-central .centralTodayItem>span{font-size:10px!important}
+#view-central .centralAttentionItem{min-height:62px!important}
+#view-central .centralAlertDismiss{height:36px!important;width:36px!important;font-size:18px!important}
+#view-central .centralQuickGrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
+#view-central .centralQuickGrid h3{grid-column:span 2;margin-bottom:6px!important}
+#view-central .centralQuickCard{min-height:78px!important;padding:14px!important;background:#f7f9fc!important;border-radius:10px!important}
+#view-central .centralQuickCard span{font-size:11px!important;color:#ac0030!important}
+#view-central .centralQuickCard strong{font-size:12px!important}
+#view-central .centralQuickCard em{display:none!important}
+#view-central .centralOperationCard{min-height:0!important}
+#view-central .centralOperationGrid{grid-template-rows:auto 1fr!important}
+#view-central .centralQuickGrid{align-self:stretch!important;grid-template-rows:auto 1fr 1fr!important}
+@media(max-height:800px){#view-central .centralTodayItem{min-height:55px!important}#view-central .panelHead{padding:12px 0!important}}
+body .view:not(#view-central) .panel,body .tabView .panel{border:1px solid #dce3ed!important;border-radius:16px!important;box-shadow:0 4px 12px #142b4706!important;overflow:hidden}
+body .view:not(#view-central) .panelHead,body .tabView .panelHead{background:#fff!important;padding:18px 22px!important;border-bottom:1px solid #e2e7ee!important}
+body .view:not(#view-central) .panelHead h2,body .tabView h2{font-size:21px!important;letter-spacing:-.6px!important;color:#142034!important;border-left:4px solid #bd0032;padding-left:10px}
+body .view .panelHead p{font:500 12px Arial!important;color:#50627a!important;margin:7px 0 0!important}
+body .view:not(#view-central) .panelBody{padding:18px 22px!important}
+body .view:not(#view-central) .panelBody .field label,body .drawer.open .field label{color:#495c74!important;font-size:11px!important;letter-spacing:.04em!important}
+body .view:not(#view-central) .control,body .drawer.open .control,body .tabView .control{border-color:#cad4df!important;box-shadow:none!important;border-radius:8px!important;font-size:12px!important;background:#fff!important;color:#1d2c40!important}
+body .view:not(#view-central) .btn,body .drawer.open .btn,body .tabView .btn{font-size:11px!important;min-height:34px!important;box-shadow:none!important;border-radius:8px!important}
+body .view .btn.primary,body .drawer.open .btn.primary,body .tabView .btn.primary,#addProgramBtn,#addPromoBtn,#addWinnerRecordBtn,#addProgramScheduleBtn,#addDistBtn{background:#b60031!important;color:white!important;border-color:#b60031!important}
+body .view:not(#view-central) table:not(.distMainTable) thead th,body .tabView table thead th{background:#edf2f8!important;color:#3c4e66!important;font:700 11px Arial!important;padding-top:13px!important;padding-bottom:13px!important}
+body .view table tbody tr:nth-child(even) td{background-color:#f8fafc}
+body .drawer.open,.promoStartBackdrop:not([hidden]),.promoScheduleBackdrop:not([hidden]),.programMoveChoiceOverlay:not([hidden]),.jpManualDialog:not([hidden]),.historyBackdrop:not([hidden]),.opecPreviewBackdrop:not([hidden]){background:rgba(15,28,48,.48)!important;backdrop-filter:blur(4px)!important;align-items:center!important;justify-content:center!important}
+body .drawer.open .drawerCard,.programMoveChoiceCard,.jpManualDialogCard,body dialog[open],#promoStartModal>div,#promoScheduleBackdrop>div,#studioPreviewModal>div,#historyModal>div{border:1px solid #d9e2ec!important;border-radius:20px!important;box-shadow:0 24px 72px #07183240!important;background:#fff!important}
+body .drawer.open .drawerHead,.historyHead{padding:17px 23px!important;background:#f7f9fc!important;border-bottom:1px solid #dde3ec!important;box-shadow:inset 5px 0 #bb0032!important}
+body .drawer.open .drawerHead h3{font:700 19px Arial!important;letter-spacing:-.3px!important;color:#182639!important}
+body .drawer.open .drawerHead:before{content:attr(data-area);display:block;color:#ae0031;font:bold 11px Arial;letter-spacing:.05em}
+body .drawer.open .drawerHead button{color:#41546c!important;background:white!important;border:1px solid #d4dde8!important;padding:9px 15px!important}
+body .drawer.open .drawerBody{padding:20px 24px!important;line-height:1.45!important}
+body .drawer.open .formActions{padding:13px 0 0!important;border-top:1px solid #dde3ed!important;background:white!important}
+body .drawer.open textarea.control{line-height:1.5!important}
+body #distProgramContextMenu,body #distPrizeFilterMenu,body #globalSearchResults{border-radius:12px!important;border:1px solid #d2dce9!important;box-shadow:0 16px 32px #16233a24!important}
+body #distProgramContextMenu button,body #distPrizeFilterMenu button{padding:12px!important;font-size:12px!important}
+body #distProgramContextMenu button:first-child{color:#af0032!important}
+body .jpProgModes{margin-top:16px!important}
+body .jpProgModes button.active{background:#b50030!important;color:white!important}
+}
+@media(max-width:1219px){.centralQuickGrid h3{display:none}.centralOperationGrid .centralQuickGrid{grid-column:1/-1}}
+body .appHeader .headerStatusFooter{width:100%!important;text-align:center!important}
+body .appHeader .iconBtn:last-child:after{right:0!important;left:auto!important;transform:none!important}
+body .appHeader .topTools{padding-right:10px!important}
+body .appHeader .brandTitle strong{line-height:1.3!important}
+
+body .appHeader #syncStatusBtn::after{left:auto!important;right:-48px!important;transform:none!important}

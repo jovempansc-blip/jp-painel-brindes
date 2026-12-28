@@ -2312,12 +2312,14 @@ tbody tr:focus-within td{background:#fff8fa}
 .studioConsultEmpty{padding:16px 8px;text-align:center;color:#85909b;font-size:11px}
 .studioContextBar .studioInspectReadOnly{background:#fff2f4;color:#9b2940;border:1px solid #e4bcc7}
 </style>
+<link rel="stylesheet" href="assets/identidade.css">
+<link rel="stylesheet" href="assets/paineis.css">
 </head>
-<body>
+<body class="jp news">
 <div class="wrap">
   <header class="hero">
-    <img class="heroLogo" src="assets/logo-workspace-jp-transparent.png" alt="Workspace Jovem Pan Floripa">
-    </header>
+    <img class="heroLogo" src="assets/marcas/news.svg" alt="Workspace Jovem Pan Floripa">
+    <div class="jpClockWrap"><time id="jpClock" aria-label="Hora local"></time></div></header>
 
   <section class="panel" id="pautaPanel"></section>
 <div class="studioConsultPicker" id="studioTimePicker" role="dialog" aria-label="HORÁRIOS DA PROGRAMAÇÃO" hidden></div>
@@ -2682,7 +2684,7 @@ function inlineTextStyle(style,type){
   const d=defaultTextStyle(type), s=style||d;
   return `font-family:'${safeFont(s.font||d.font)}', Arial, sans-serif;font-size:${safeSize(s.size,type==='title'?18:12,type==='title'?64:36,d.size)}px;color:${safeHex(s.color,d.color)};font-weight:${s.bold?1000:(type==='title'?950:650)}`;
 }
-function itemTitle(i){return upper(i.title||distributionById(i.distributionId)?.title||i.prize||'SEM TÍTULO CADASTRADO');}
+function itemTitle(i){const d=distributionById(i.distributionId);return upper((d?.masterPrizeId&&d.title)||i.title||d?.title||i.prize||'SEM TÍTULO CADASTRADO');}
 function itemDesc(i){return i.description||i.notes||distributionById(i.distributionId)?.description||'SEM DESCRIÇÃO CADASTRADA.';}
 function itemTitleStyle(i){return i.titleStyle||distributionById(i.distributionId)?.titleStyle||defaultTextStyle('title');}
 function itemDescStyle(i){return i.descriptionStyle||distributionById(i.distributionId)?.descriptionStyle||defaultTextStyle('desc');}
@@ -3884,5 +3886,5 @@ if($('historyDateInput')) $('historyDateInput').value=todayISO();
 render();
 initFirebaseSync();
 </script>
-</body>
+<script src="assets/leitura.js"></script></body>
 </html>

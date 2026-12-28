@@ -2785,12 +2785,14 @@ body{background-image:linear-gradient(rgba(244,246,248,.77),rgba(244,246,248,.77
 .jpGoldenTitle{background:#f9f6ee!important;border-left-color:#c6a15e!important}.jpGoldenTitle .jpMultiTitleTag b{color:#87672d;background:#f4e7cb;border-color:#d8c196}.jpGoldenTitle .jpRaffleLeft::before{background:#191c21}.jpGoldenTitle .jpRaffleLeft{color:#e1bf7e}.jpGoldenTitle .jpRaffleFooter{background:#eee1c6}.jpGoldenBack{color:#906b2c;background:#fff7e7;border:1px solid #d8c196;border-radius:9px;padding:7px 12px;font-weight:800;cursor:pointer}
 @media(max-width:540px){.jpGoldenAlert{grid-template-columns:auto minmax(0,1fr) 68px;gap:5px}.jpGoldenTag{font-size:9px;padding:5px}.jpGoldenCopy b,.jpGoldenCopy strong{font-size:10px}.jpGoldenClock b{font-size:12px}.jpGoldenClock small{font-size:8px}}
 </style>
+<link rel="stylesheet" href="assets/identidade.css">
+<link rel="stylesheet" href="assets/paineis.css">
 </head>
-<body>
+<body class="jp studio">
 <div class="wrap">
   <header class="hero">
-    <img class="heroLogo" src="assets/logo-workspace-jp-transparent.png" alt="Workspace Jovem Pan Floripa">
-    </header>
+    <img class="heroLogo" src="assets/marcas/studio.svg" alt="Workspace Jovem Pan Floripa">
+    <div class="jpClockWrap"><time id="jpClock" aria-label="Hora local"></time></div></header>
 
   <section class="panel" id="pautaPanel"></section>
 <div class="studioConsultPicker" id="studioTimePicker" role="dialog" aria-label="HORÁRIOS DA PROGRAMAÇÃO" hidden></div>
@@ -6134,5 +6136,5 @@ initWinnerBank(false);
   schedule();
 })();
 </script>
-</body>
+<script src="assets/leitura.js"></script></body>
 </html>

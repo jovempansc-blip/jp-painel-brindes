@@ -4011,13 +4011,15 @@ body.programDragActive #view-programacao .programCard.programDropCardTarget{outl
 <link rel="stylesheet" href="assets/jp-dist-editor-v2.css?v=20261111b_PERSIST">
 <script src="assets/jp-promo-expiry.js?v=JP_PILOT_FULL_20261115"></script>
 <style id="jp-golden-manual-style">.jpGoldenManualSlot .jpManualSlotTime{color:#9b7734!important}.jpGoldenManualSlot .jpManualDrop,.jpGoldenAdd{background:#faf6ed!important;color:#906b2c!important;border-color:#d8c196!important}.jpManualEntry.jpGoldenManualCard{background:#191c21!important;color:#fff!important;border-color:#c5a363!important}.jpGoldenManualCard strong{color:#fff!important}.jpGoldenManualCard small,.jpGoldenManualCard .icon{color:#e0bf7b!important}</style>
+<link rel="stylesheet" href="assets/identidade.css">
+<link rel="stylesheet" href="assets/compacto.css">
 </head>
 <body>
 <div class="wrap">
   <header class="appHeader">
     <div class="brand">
-      <img class="logo" alt="JOVEM PAN FLORIPA" src="assets/logo-workspace-jp-transparent.png" />
-      <div class="brandTitle"><strong>POA - PAINEL DE OPERAÇÕES ARTÍSTICAS</strong><span>PROGRAMAÇÃO + DISTRIBUIÇÃO GERAL</span></div>
+      <img class="logo" alt="JOVEM PAN FLORIPA" src="assets/marcas/operacoes.svg" />
+      <div class="brandTitle"><strong>Painel de Operações Artísticas</strong><span>PROGRAMAÇÃO + DISTRIBUIÇÃO GERAL</span></div>
     </div>
     <div class="topTools">
       <div class="field monthHeaderField"><label>MÊS</label><input class="control" type="month" id="monthInput" value=""></div>
@@ -4059,27 +4061,27 @@ body.programDragActive #view-programacao .programCard.programDropCardTarget{outl
     <section class="view active" id="view-central">
       <div class="panel centralOperationPanel">
         <div class="panelHead centralOperationHead">
-          <div><h2>CENTRAL DE OPERAÇÃO</h2><p>O QUE ESTÁ ACONTECENDO AGORA E O QUE PRECISA DA SUA ATENÇÃO.</p></div>
+          <div><h2>Central de operação</h2><p>O QUE ESTÁ ACONTECENDO AGORA E O QUE PRECISA DA SUA ATENÇÃO.</p></div>
           <div class="centralMonthBadge" id="centralMonthBadge">MÊS ATUAL</div>
         </div>
         <div class="panelBody">
           <div class="centralOperationKpis" id="centralOperationKpis"></div>
           <div class="centralOperationGrid">
             <section class="centralOperationCard centralAttentionCard">
-              <div class="centralCardHead"><div><strong>PRECISA DA SUA ATENÇÃO</strong><span>SOMENTE EXCEÇÕES E PENDÊNCIAS OPERACIONAIS.</span></div><button class="btn small" type="button" onclick="setView('sistema')">VER SISTEMA</button></div>
+              <div class="centralCardHead"><div><strong>Pendências</strong><span>SOMENTE EXCEÇÕES E PENDÊNCIAS OPERACIONAIS.</span></div><button class="btn small" type="button" onclick="setView('sistema')">VER SISTEMA</button></div>
               <div class="centralAttentionList" id="centralAttentionList"></div>
             </section>
             <section class="centralOperationCard centralTodayCard">
-              <div class="centralCardHead"><div><strong>HOJE NA PROGRAMAÇÃO</strong><span id="centralTodayLabel">PROGRAMAÇÃO DO DIA</span></div><button class="btn small" type="button" onclick="setView('programacao')">ABRIR GRADE</button></div>
+              <div class="centralCardHead"><div><strong>Programação de hoje</strong><span id="centralTodayLabel">PROGRAMAÇÃO DO DIA</span></div><button class="btn small" type="button" onclick="setView('programacao')">ABRIR GRADE</button></div>
               <div class="centralTodayList" id="centralTodayList"></div>
             </section>
-          </div>
-          <div class="centralQuickGrid">
+          
+          <div class="centralQuickGrid"><h3>Atalhos</h3>
             <button class="centralQuickCard" type="button" onclick="setView('distribuicao')"><span>DISTRIBUIÇÃO</span><strong>PRÊMIOS E SALDOS</strong><em>ABRIR →</em></button>
             <button class="centralQuickCard" type="button" onclick="setView('digital')"><span>PROMO / MERCHAN</span><strong>CAMPANHAS E LEITURAS</strong><em>ABRIR →</em></button>
             <button class="centralQuickCard" type="button" onclick="setView('ganhadores')"><span>GANHADORES</span><strong>BANCO E ELEGIBILIDADE</strong><em>ABRIR →</em></button>
             <button class="centralQuickCard" type="button" onclick="setView('relatorios')"><span>RELATÓRIOS</span><strong>CONSULTA CONSOLIDADA</strong><em>ABRIR →</em></button>
-          </div>
+          </div></div>
         </div>
       </div>
     </section>
@@ -4124,18 +4126,18 @@ body.programDragActive #view-programacao .programCard.programDropCardTarget{outl
           <div style="display:flex;justify-content:flex-end;margin:0 0 8px"><button type="button" class="btn small" id="jpRecoverBalances20261201" onclick="JPRecoverBalances20261201.run()" title="OPERAÇÃO PONTUAL AUDITADA. EXIGE FECHAR AS OUTRAS SESSÕES.">RECUPERAR SALDOS · 01/12</button></div>
           <div class="distContinuityNotice"><strong>VISÃO DA COMPETÊNCIA</strong><span>A TABELA ABRE SEMPRE EM ATIVOS. CLIQUE EM PRÊMIO PARA ALTERNAR ENTRE ATIVOS, ENCERRADOS E TODOS. CAMPANHAS MULTIMESES SÃO CONSOLIDADAS EM UMA ÚNICA LINHA E OS VALORES ACOMPANHAM O MÊS SELECIONADO.</span></div>
           <div class="distViewPane" id="distCompactView"><div class="tableWrap"><table class="distCompactTable"><colgroup><col class="distCompactPrizeCol"><col class="distCompactMetricCol"><col class="distCompactMetricCol"><col class="distCompactMetricCol"><col class="distCompactBalanceCol"><col class="distCompactProgramCol"><col class="distCompactActionCol"></colgroup><thead><tr><th>PRÊMIO</th><th class="num">DISPONÍVEL</th><th class="num">DISTRIBUÍDO</th><th class="num">REALIZADO</th><th class="num">SALDO</th><th class="num">PROGRAMAÇÃO</th><th>AÇÕES</th></tr></thead><tbody id="distCompactTable"></tbody></table></div></div>
-          <div class="distViewPane" id="distDetailedView" hidden><div class="tableWrap"><table class="distMainTable"><colgroup><col class="distPrizeCol"><col class="distTinyCol"><col class="distTinyCol"><col class="distSmallCol"><col class="distMidCol"><col class="distMidCol"><col class="distMidCol"><col class="distSmallCol"><col class="distWideCol"><col class="distWideCol"><col class="distTinyCol"><col class="distSmallCol"><col class="distSmallCol"><col class="distGenerateCol"><col class="distActionCol"></colgroup><thead><tr><th class="distPrizeFilterHead"><button class="distPrizeFilterButton" id="distPrizeFilterButton" type="button" onclick="toggleDistributionLifecycleMenu(event)" aria-haspopup="menu" aria-expanded="false"><span>PRÊMIO</span><em id="distPrizeFilterLabel">ATIVOS</em><b>⌄</b></button><div class="distPrizeFilterMenu" id="distPrizeFilterMenu" role="menu" hidden><button type="button" data-dist-lifecycle="active" onclick="setDistributionLifecycleFilter('active',event)">ATIVOS</button><button type="button" data-dist-lifecycle="ended" onclick="setDistributionLifecycleFilter('ended',event)">ENCERRADOS</button><button type="button" data-dist-lifecycle="all" onclick="setDistributionLifecycleFilter('all',event)">TODOS</button></div></th><th class="num">TOTAL</th><th class="num">ENTREGA</th><th class="num">APP</th><th class="num">CAMAROTE</th><th class="num">CAMARIM</th><th class="num">EXTERNA</th><th class="num">RÁDIO</th><th class="num">REDES SOCIAIS</th><th class="num">RESERVAS</th><th class="num">PROG. RÁDIO</th><th class="num">SALDO</th><th class="num distReturnHead">RETORNO</th><th class="num">GERAR</th><th>AÇÕES</th></tr></thead><tbody id="distTable"></tbody></table></div></div>
+          <div class="distViewPane" id="distDetailedView" hidden><div id="quickStatus" role="status"></div><div class="tableWrap"><table class="distMainTable"><colgroup><col class="distPrizeCol"><col class="distTinyCol"><col class="distTinyCol"><col class="distSmallCol"><col class="distMidCol"><col class="distMidCol"><col class="distMidCol"><col class="distSmallCol"><col class="distWideCol"><col class="distWideCol"><col class="distTinyCol"><col class="distSmallCol"><col class="distSmallCol"><col class="distGenerateCol"><col class="distActionCol"></colgroup><thead><tr><th class="distPrizeFilterHead"><button class="distPrizeFilterButton" id="distPrizeFilterButton" type="button" onclick="toggleDistributionLifecycleMenu(event)" aria-haspopup="menu" aria-expanded="false"><span>PRÊMIO</span><em id="distPrizeFilterLabel">ATIVOS</em><b>⌄</b></button><div class="distPrizeFilterMenu" id="distPrizeFilterMenu" role="menu" hidden><button type="button" data-dist-lifecycle="active" onclick="setDistributionLifecycleFilter('active',event)">ATIVOS</button><button type="button" data-dist-lifecycle="ended" onclick="setDistributionLifecycleFilter('ended',event)">ENCERRADOS</button><button type="button" data-dist-lifecycle="all" onclick="setDistributionLifecycleFilter('all',event)">TODOS</button></div></th><th class="num">TOTAL</th><th class="num">ENTREGA</th><th class="num">APP</th><th class="num">CAMAROTE</th><th class="num">CAMARIM</th><th class="num">EXTERNA</th><th class="num">RÁDIO</th><th class="num">REDES SOCIAIS</th><th class="num">RESERVAS</th><th class="num">PROG. RÁDIO</th><th class="num">SALDO</th><th class="num distReturnHead">RETORNO</th><th class="num">GERAR</th><th>AÇÕES</th></tr></thead><tbody id="distTable"></tbody></table></div></div>
         </div>
       </div>
     </section>
     <section class="view" id="view-premios">
       <div class="panel prizeCatalogPanelAV58">
         <div class="panelHead prizeCatalogHeadAV58">
-          <div class="prizeCatalogHeadCopy"><h2>PRÊMIOS</h2><p>CATÁLOGO HISTÓRICO DE TÍTULOS, DESCRIÇÕES PADRÃO E ÚLTIMOS SORTEIOS.</p></div>
+          <div class="prizeCatalogHeadCopy"><h2>PRÊMIOS</h2><p>COTAS DO MÊS, CONTRATOS E HISTÓRICO DE PRÊMIOS.</p></div>
           <button class="btn iconBtn prizeCatalogInfoBtn" id="prizeCatalogInfoBtn" type="button" title="REAPROVEITAMENTO AUTOMÁTICO: AO USAR UM TÍTULO JÁ CADASTRADO, A DESCRIÇÃO PADRÃO É CARREGADA NA NOVA DISTRIBUIÇÃO E PERMANECE EDITÁVEL. ALTERAÇÕES NO CATÁLOGO NÃO MODIFICAM O HISTÓRICO." aria-label="COMO FUNCIONA O REAPROVEITAMENTO AUTOMÁTICO">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
           </button>
-          <div class="panelActions prizeCatalogHeadActions"><button class="btn red iconBtn prizeCatalogNewBtn" id="newDistFromCatalogBtn" type="button" title="NOVA DISTRIBUIÇÃO" aria-label="NOVA DISTRIBUIÇÃO"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button></div>
+          <div class="panelActions prizeCatalogHeadActions"><button class="btn red" id="newDistFromCatalogBtn" type="button">+ Novo prêmio</button></div>
         </div>
         <div class="panelBody">
           <div class="prizeCatalogKpis" id="prizeCatalogKpis"></div>
@@ -4484,7 +4486,7 @@ body.programDragActive #view-programacao .programCard.programDropCardTarget{outl
     <div class="drawerHead"><h3 id="distDrawerTitle">DISTRIBUIÇÃO GERAL</h3><button class="btn small" data-close="distDrawer">FECHAR</button></div>
     <div class="drawerBody">
       <form id="distForm">
-        <input type="hidden" id="distId">
+        <input type="hidden" id="distMasterPrizeId"><input type="hidden" id="distId">
         <div class="formGrid">
           <input type="hidden" id="distDate">
           <input type="hidden" id="distShow">
@@ -5115,7 +5117,7 @@ function firebaseConfigReady(){
 function mergeFirebaseStates(primary,secondary){
   const sources=[primary,secondary].filter(source=>source&&source.months);
   if(!sources.length) return null;
-  const out={currentMonth:'',months:{},schedules:[],programSchedules:[],prizeCatalog:{}};
+  const out={currentMonth:'',months:{},schedules:[],programSchedules:[],prizeCatalog:{},prizeMasters:{}};
   const rootCollections=['schedules','programSchedules','auditLog','trash'];
   const mergeRows=(targetRows=[],sourceRows=[])=>{
     const rows=firebaseList(targetRows);
@@ -5141,6 +5143,7 @@ function mergeFirebaseStates(primary,secondary){
       out.months[monthKey]=target;
     });
     rootCollections.forEach(collection=>{ out[collection]=mergeRows(out[collection]||[],source[collection]||[]); });
+    Object.entries(source.prizeMasters||{}).forEach(([k,v])=>{if(v&&(!out.prizeMasters[k]||String(v.updatedAt)>String(out.prizeMasters[k].updatedAt)))out.prizeMasters[k]=clone(v)});
     Object.entries(source.prizeCatalog||{}).forEach(([key,entry])=>{
       if(!entry||typeof entry!=='object') return;
       const current=out.prizeCatalog[key];
@@ -5200,7 +5203,7 @@ function saveState(silent=false){
 function countStateRecords(data){
   if(!data || !data.months) return 0;
   const monthTotal=Object.values(data.months).reduce((total,m)=>total+(m.items||[]).length+(m.promos||[]).length+(m.distributions||[]).length,0);
-  return monthTotal + (data.schedules||[]).length + (data.programSchedules||[]).length;
+  return monthTotal + (data.schedules||[]).length + (data.programSchedules||[]).length + Object.keys(data.prizeMasters||{}).length;
 }
 function firebaseList(value){
   if(Array.isArray(value)) return value.filter(Boolean);
@@ -5269,8 +5272,18 @@ async function persistCollectionDiff(relativePath,baseRows,localRows){
   if(!writeRoot) throw new Error('FIREBASE INDISPONÍVEL PARA GRAVAÇÃO.');
   // Aplica somente as alterações locais. Se o mesmo registro foi editado em
   // outra sessão, a transação recusa sobrescrita; registros independentes coexistem.
-  await writeRoot.child(relativePath).transaction(current=>
-    applyCollectionPlanToRows(current,baseRows,localRows,relativePath),undefined,false);
+  await writeRoot.child(relativePath).transaction(current=>{
+    const result=applyCollectionPlanToRows(current,baseRows,localRows,relativePath);
+    if(relativePath.endsWith('/distributions')){
+      const seen=new Set();
+      for(const row of result){
+        if(!row?.prizeMasterVersion||!row.masterPrizeId)continue;
+        if(seen.has(row.masterPrizeId))throw Error('Já existe distribuição deste prêmio neste mês.');
+        seen.add(row.masterPrizeId);
+      }
+    }
+    return result;
+  },undefined,false);
 }
 // HOTFIX: registros legados podem omitir campos adicionados por normalizePanelState.
 // Duas leituras só diferem semanticamente se diferirem APÓS a mesma normalização.
@@ -5625,7 +5638,7 @@ function firebaseNormalizeMonthValue(monthKey,value){
 }
 function firebaseGranularValue(key,value){
   if(['schedules','programSchedules','auditLog','trash','pendingOps'].includes(key)) return firebaseList(value);
-  if(['prizeCatalog','publishedPrograms','programVersions','systemMeta'].includes(key)) return value&&typeof value==='object'?clone(value):{};
+  if(['prizeCatalog','prizeMasters','publishedPrograms','programVersions','systemMeta'].includes(key)) return value&&typeof value==='object'?clone(value):{};
   return clone(value);
 }
 function applyFirebaseMonthEvent(monthKey,value,removed=false){
@@ -5668,7 +5681,7 @@ function startGranularFirebaseListeners(){
   monthsRef.on('child_added',snapshot=>applyFirebaseMonthEvent(snapshot.key,snapshot.val(),false),monthError);
   monthsRef.on('child_changed',snapshot=>applyFirebaseMonthEvent(snapshot.key,snapshot.val(),false),monthError);
   monthsRef.on('child_removed',snapshot=>applyFirebaseMonthEvent(snapshot.key,null,true),monthError);
-  ['schedules','programSchedules','auditLog','trash','pendingOps','prizeCatalog','publishedPrograms','programVersions','systemMeta'].forEach(key=>{
+  ['schedules','programSchedules','auditLog','trash','pendingOps','prizeCatalog','prizeMasters','publishedPrograms','programVersions','systemMeta'].forEach(key=>{
     root.child(key).on('value',snapshot=>applyFirebaseRootEvent(key,snapshot.val()),error=>{
       console.warn(`FIREBASE ${key} LISTENER ERROR`,error);
       scheduleFirebaseRetry(1500);
@@ -7214,6 +7227,7 @@ function normalizePanelState(data,options={}){
   data.publishedPrograms ||= {};
   data.programVersions ||= {};
   data.systemMeta ||= {};
+  data.prizeMasters||={};
   if(!data.prizeCatalog||typeof data.prizeCatalog!=='object'||Array.isArray(data.prizeCatalog)) data.prizeCatalog={};
   Object.entries(data.prizeCatalog).forEach(([key,entry])=>{
     if(!entry||typeof entry!=='object'){ delete data.prizeCatalog[key]; return; }
@@ -7751,6 +7765,7 @@ function prizeCatalogMatchesStatus(entry,status){
   return true;
 }
 function renderPrizeCatalog(){
+  window.JPPrizeMasterV60?.render();
   const table=$('prizeCatalogTable');
   const kpis=$('prizeCatalogKpis');
   if(!table||!kpis) return;
@@ -7839,6 +7854,16 @@ function savePrizeCatalogEntry(event){
 }
 function openNewDistributionFromCatalog(key=''){
   const entry=key?prizeCatalogEntry(key):null;
+  if(window.JPPrizeMasterV60){
+    window.JPPrizeMasterV60.focusForm();
+    if(entry&&!$('av60Id')?.value){
+      if($('av60Title'))$('av60Title').value=entry.prize||entry.title||'';
+      $('av60Title')?.dispatchEvent(new Event('input',{bubbles:true}));
+      if($('av60Description'))$('av60Description').value=entry.description||'';
+      if($('av60StudioTitle')){$('av60StudioTitle').value=entry.title||entry.prize||'';$('av60StudioTitle').dispatchEvent(new Event('input',{bubbles:true}));}
+    }
+    return;
+  }
   clearDistForm();
   if(entry){
     $('distPrize').value=entry.prize||entry.title;
@@ -9974,9 +9999,12 @@ function renderCentralOperacao(){
     <button class="centralKpi" type="button" onclick="setView('digital')"><span>PROMO / MERCHAN</span><strong>${activePromos.length}</strong><em>ATIVOS AGORA</em></button>
     <button class="centralKpi ${issues.length?'attention':'ok'}" type="button" onclick="setView('sistema')"><span>PENDÊNCIAS</span><strong>${issues.length}</strong><em>${issues.length?'PRECISAM DE REVISÃO':'SISTEMA SEM ALERTAS'}</em></button>`;
   const attention=$('centralAttentionList');
-  if(attention)attention.innerHTML=issues.length?issues.slice(0,7).map(x=>`<div class="centralAttentionItem ${x.level==='CRÍTICO'?'critical':x.level==='ATENÇÃO'?'warning':'info'}"><button class="centralAttentionOpen" type="button" onclick="setView('${esc(x.view)}')"><i></i><div><strong>${esc(x.title)}</strong><span>${esc(x.detail)}</span></div><b>›</b></button><button class="centralAlertDismiss" type="button" title="DISPENSAR ALERTA" aria-label="DISPENSAR ALERTA" onclick="dismissCentralAlert('${esc(x.key)}',event)">×</button></div>`).join(''):`<div class="centralAllClear"><span>✓</span><div><strong>SEM PENDÊNCIAS CRÍTICAS</strong><small>A COMPETÊNCIA ESTÁ CONSISTENTE NESTE MOMENTO.</small></div></div>`;
+  if(attention)attention.innerHTML=issues.length?issues.map(x=>`<div class="centralAttentionItem ${x.level==='CRÍTICO'?'critical':x.level==='ATENÇÃO'?'warning':'info'}"><button class="centralAttentionOpen" type="button" onclick="setView('${esc(x.view)}')"><i></i><div><strong>${esc(x.title)}</strong><span>${esc(x.detail)}</span></div><b>›</b></button><button class="centralAlertDismiss" type="button" title="DISPENSAR ALERTA" aria-label="DISPENSAR ALERTA" onclick="dismissCentralAlert('${esc(x.key)}',event)">×</button></div>`).join(''):`<div class="centralAllClear"><span>✓</span><div><strong>SEM PENDÊNCIAS CRÍTICAS</strong><small>A COMPETÊNCIA ESTÁ CONSISTENTE NESTE MOMENTO.</small></div></div>`;
   const todayHost=$('centralTodayList');
-  if(todayHost)todayHost.innerHTML=todayItems.length?todayItems.slice(0,8).map(i=>`<button class="centralTodayItem" type="button" onclick="setView('programacao')"><time>${esc(normalizeSlot(i.slot||''))}</time><div><strong>${esc(i.prize||i.title||'ITEM')}</strong><span>${esc(i.program||'SEM PROGRAMA')} · ${esc(stationLabel(i.station||'JP1017'))}</span></div>${statusBadge(i.status,i)}</button>`).join(''):`<div class="centralEmpty">SEM ITENS PROGRAMADOS PARA HOJE.</div>`;
+  if(todayHost)todayHost.innerHTML=todayItems.length?todayItems.map(i=>`<button class="centralTodayItem" type="button" onclick="setView('programacao')"><time>${esc(normalizeSlot(i.slot||''))}</time><div><strong>${esc(i.prize||i.title||'ITEM')}</strong><span>${esc(i.program||'SEM PROGRAMA')} · ${esc(stationLabel(i.station||'JP1017'))}</span></div>${statusBadge(i.status,i)}</button>`).join(''):`<div class="centralEmpty">SEM ITENS PROGRAMADOS PARA HOJE.</div>`;
+  const now=new Date(),minute=now.getHours()*60+now.getMinutes();
+  const next=todayItems.findIndex(i=>{const s=slotParts(i.slot);return s&&s.hour*60+s.minute>=minute&&normalizeStatus(i.status)==='PENDENTE'});
+  if(next>=0)todayHost?.children[next]?.classList.add('next');
 }
 function setDistributionViewMode(mode){
   distributionViewMode=mode==='detailed'?'detailed':'compact';
@@ -12731,6 +12759,7 @@ CADASTRE O PROGRAMA/DIA/HORÁRIO OU ESCOLHA OUTRO HORÁRIO VÁLIDO.`);
 }
 
 function clearDistForm(){
+  $('distMasterPrizeId').value='';
   if(typeof resetEventVariants==='function')resetEventVariants();
   $('distForm').reset(); $('distId').value=''; $('distDrawerTitle').textContent='NOVA DISTRIBUIÇÃO'; $('distDate').value=todayISO(); $('distShow').value=''; $('distStartDate').value=todayISO(); $('distEndDate').value=todayISO(); $('distTotal').value=0; $('distTitle').value=''; $('distDescription').value='';
   if($('distTotalLabel')) $('distTotalLabel').textContent='TOTAL UNITÁRIO DO PRÊMIO';
@@ -13303,7 +13332,7 @@ function storeDistributionAcrossMonths(d,editingMonth=state.currentMonth,isNew=f
   const existingCopies=distributionCampaignCopies(d.id);
   if(isNew || !existingCopies.length){
     const masterTotal=Math.max(0,num(masterTotalOverride ?? d.total));
-    const quotaMap=balancedIntegerSplit(masterTotal,keys);
+    const quotaMap=balancedIntegerSplit(d.masterPrizeId&&state.prizeMasters?.[d.masterPrizeId]?num(d.total):masterTotal,keys);
     const source={...clone(d),campaignStockTotal:masterTotal,masterTotal};
     const snapshots=allocateCampaignOperationalValues(source,keys,quotaMap,{});
     keys.forEach(key=>{
@@ -13844,6 +13873,7 @@ async function saveDistributionFromForm(generate=false){
   if(!stageDistributionReceiptFromInput())return null;
 
   if($('distEventMode')?.value==='event'){
+    if($('distMasterPrizeId').value){alert('Para várias datas, use o cadastro de evento na Distribuição Geral.');return null;}
     if(generate){alert('PROGRAME CADA DATA DO EVENTO INDIVIDUALMENTE APÓS O CADASTRO.');return null;}
     saveEventVariantsFromForm();return null;
   }
@@ -13878,6 +13908,11 @@ async function saveDistributionFromForm(generate=false){
   d.reservas=normalizeReservationEntries(d);
   d.reservado=reservationPackageTotal(d);
   d.reservadoReal=reservationConsumed(d);
+  if(existing.masterPrizeId&&!state.prizeMasters?.[existing.masterPrizeId])d.masterPrizeId=existing.masterPrizeId;
+  if($('distMasterPrizeId').value||state.prizeMasters?.[existing.masterPrizeId]){
+    const ok=window.JPPrizeMasterV60.validateDistribution(d,existing);
+    if(ok!==true){alert(ok);return null;}
+  }
   const distributedPackages=allocatedPackages(d);
   const availablePackages=totalDeliverable(d);
   const consumedReal=allocated(d);
@@ -13894,7 +13929,7 @@ async function saveDistributionFromForm(generate=false){
   const commitmentIssues=validateDistributionCampaignCommitments(d,state.currentMonth);
   const before=existing.id?clone(existing):'';
   const previousPhysicalTotal=wasNew?0:distributionCampaignMasterTotal(existing);
-  let masterTotal=wasNew?num(d.total):previousPhysicalTotal;
+  let masterTotal=wasNew?(d.masterPrizeId?num(state.prizeMasters[d.masterPrizeId].stockTotal):num(d.total)):previousPhysicalTotal;
   let stockReceivingOrigin='';
   if(!wasNew){
     let proposal;
@@ -14022,6 +14057,11 @@ function openRadioGenerationStrategy(distId){
   const d=distributionById(distId)||distributionCampaignCopies(distId)[0]?.d;
   if(!d){alert('DISTRIBUIÇÃO NÃO ENCONTRADA.');return false;}
   if(distributionRadioTotal(d)<=0){
+    if(state.prizeMasters?.[d.masterPrizeId]){
+      setDistributionViewMode('detailed');
+      toast('Defina a quantidade de rádio na distribuição detalhada antes de gerar.');
+      return false;
+    }
     const offer=radioGenerationAllocationOffer(d);
     if(offer.amount>0){
       const monthKey=String(d?.snapshotMonth||d?.monthKey||state.currentMonth||'').slice(0,7);
@@ -14100,12 +14140,14 @@ async function commitDistributionInlineNumber(input){
   if(!['app','camarote','camarim','rua','ar','rs'].includes(key))return;
   const d=distributionById(distId);
   if(!d){renderDistribuicao();return;}
+  $('quickStatus').textContent='';
   const raw=String(input.value).trim(),next=Number(raw),previous=num(d[key]),monthKey=state.currentMonth;
   if(!/^\d+$/.test(raw)||!Number.isSafeInteger(next)||next<0){
     alert('INFORME UMA QUANTIDADE INTEIRA, SEM VALORES NEGATIVOS.');
     input.value=String(previous);return;
   }
   if(next===previous)return;
+  if(state.systemMeta?.closedMonths?.[monthKey]){input.value=String(previous);toast('Mês fechado.');return;}
   if(input.dataset.expectedValue!==undefined && Number(input.dataset.expectedValue)!==previous){
     input.dataset.distStopRestore='1';
     alert('OUTRO OPERADOR MODIFICOU ESTE DESTINO NO FIREBASE. ALTERAÇÃO NÃO APLICADA. CONFIRA O NOVO VALOR E REPITA.');
@@ -14120,6 +14162,9 @@ async function commitDistributionInlineNumber(input){
     alert('ALTERAÇÃO BLOQUEADA: O NOVO DESTINO AUMENTARIA O DÉFICIT DE ESTOQUE. ACRESCENTE ESTOQUE/COTA ANTES DE DESTINAR.');
     input.value=String(previous);return;
   }
+  if(next<previous&&next<programmedForMonth(distId,key,monthKey)+segmentPromoCommitment(distId,key,'',monthKey)){
+    input.value=String(previous);toast('Há entregas comprometidas neste segmento.');return;
+  }
   if(key==='rua'&&window.JPExternalCore&&Object.keys(d.externalActions||{}).length){
     const C=window.JPExternalCore;
     if(C.quotaUnits(candidate)<C.actionReservedUnits(d)){
@@ -14131,6 +14176,8 @@ async function commitDistributionInlineNumber(input){
   try{
     if(!firebaseReady||!firebaseRef||!firebaseConnected||!firebaseServerLoaded)
       throw Error('FIREBASE NÃO ESTÁ PRONTO. NENHUMA ALTERAÇÃO FOI REALIZADA.');
+    if(next<previous)await window.JPPassportDistributionGuard.verify(firebaseStateRootRef(),candidate,monthKey);
+    if(monthKey!==state.currentMonth||distributionById(distId)!==d||num(d[key])!==previous)throw Error('A distribuição mudou. Reabra o mês e confira o saldo.');
     d[key]=next;d.clientes=0;d.outros=0;
     d.monthlyAdjusted=true;d.monthlyEdited=true;
     d.monthlyRevision=Math.max(1,num(d.monthlyRevision)||1)+1;
@@ -14148,13 +14195,7 @@ async function commitDistributionInlineNumber(input){
     input.dataset.distStopRestore='1';
     renderDistribuicao();
     toast('DESTINO CONFIRMADO NO FIREBASE: '+previous+' → '+next+'.');
-    if(key==='ar'&&next>0){
-      const current=distributionById(distId);
-      if(current){
-        const openedReport=handleRadioScheduleAfterSave(current);
-        if(!openedReport&&radioPlannerNeeded(current)>0)openRadioPlanner(current.id);
-      }
-    }
+    $('quickStatus').textContent='Destino confirmado • Saldo da cota '+(num(d.total)-allocated(d))+' un.';
   }catch(error){
     console.warn('DISTRIBUTION INLINE COMMIT',error);
     rollbackToFirebaseBaseline('ALTERAÇÃO DE DESTINO NÃO CONFIRMADA.');
@@ -14164,11 +14205,21 @@ async function commitDistributionInlineNumber(input){
     input.disabled=false;
   }
 }
+$('distTable').addEventListener('input',e=>{
+  const el=e.target.closest('.distInlineNum');if(!el)return;
+  const d=distributionById(el.dataset.distId);if(!d)return;
+  if(state.prizeMasters?.[d.masterPrizeId])return window.JPPrizeMasterV60.quickInput(el);
+  clearTimeout(el.avTimer);
+  const draft={...d,[el.dataset.key]:num(el.value)};
+  $('quickStatus').textContent='Saldo da cota • '+(num(d.total)-allocated(draft))+' un.';
+  if(el.value&&el.validity.valid)el.avTimer=setTimeout(()=>{if(el.isConnected)commitDistributionInlineNumber(el)},400);
+});
 $('distTable').addEventListener('change',async e=>{
   const unit=e.target.closest('.distUnitSelect');
   if(unit){
     const d=distributionById(unit.dataset.distId);
     if(!d)return;
+    if(state.prizeMasters?.[d.masterPrizeId]){renderDistribuicao();toast('A modalidade do prêmio vinculado é definida em Prêmios.');return;}
     const key=unit.dataset.unitKey,previous=d.ticketUnits?.[key]||distributionDeliveryUnit(d);
     if(unit.value===previous)return;
     d.ticketUnits||={};
@@ -14188,7 +14239,10 @@ $('distTable').addEventListener('change',async e=>{
     return;
   }
   const input=e.target.closest('.distInlineNum');
-  if(input)await commitDistributionInlineNumber(input);
+  if(input){
+    if(state.prizeMasters?.[distributionById(input.dataset.distId)?.masterPrizeId])window.JPPrizeMasterV60.quickInput(input,true);
+    else {clearTimeout(input.avTimer);await commitDistributionInlineNumber(input);}
+  }
 });
 $('saveReserveNoteBtn').addEventListener('click',saveReserveNote);
 if($('saveRadioPlannerBtn')) $('saveRadioPlannerBtn').addEventListener('click',saveRadioPlanner);
@@ -15773,6 +15827,7 @@ updatePromoReadScheduleState();
 setOfficialCalendarMonth(true);
 console.info('JP WORKSPACE AV58.1.2 · CENTRAL + DISTRIBUIÇÃO + PROGRAMAÇÃO REFINADA · FIREBASE SOURCE OF TRUTH');
 console.info('PAINEL JP — MÊS OFICIAL:', currentCalendarMonth(), 'MÊS ABERTO:', state.currentMonth);
+setInterval(()=>{if(activeView==="central")renderCentralOperacao()},60000);
 initFirebaseSync();
 startFirebaseAutoConnectSequence();
 initWinnerBank(false);
@@ -15801,5 +15856,7 @@ window.addEventListener('focus',()=>{if(!firebaseConnected||!firebaseServerLoade
 <script src="assets/jp-promo-passport-links.js?v=JP_LINKS_20261113"></script>
 <script src="assets/jp-dist-editor-v2.js?v=20261111b_PERSIST"></script>
 <script src="assets/jp-recover-balances-20261201.js?v=1"></script>
+<script src="assets/av60-atomic.js"></script>
+<script src="assets/av60-prize-master.js"></script>
 </body>
 </html>

@@ -795,16 +795,13 @@ tbody tr:focus-within td{background:#fff8fa}
 </style>
 <link rel="stylesheet" href="assets/jp-forms-125.css?v=AV58_1_25">
 <link rel="stylesheet" href="assets/jp-reception-passport.css?v=JP_EXTERNA_LISTA_COMPACTA_20261116">
+<link rel="stylesheet" href="assets/identidade.css">
+<link rel="stylesheet" href="assets/paineis.css">
 </head>
-<body>
+<body class="jp recepcao">
 <div class="wrap">
-  <div class="logoBar"><img src="assets/logo-workspace-jp.png" alt="Workspace Jovem Pan Floripa"></div>
   <header class="receptionUnifiedHeader">
-    <div class="departmentBlock">
-      <h1>RECEPÇÃO</h1>
-      <span>CONFERÊNCIA DE SORTEIOS</span>
-    </div>
-    <div class="mainBlock">
+<div class="logoBar"><img src="assets/marcas/recepcao.svg" alt="Workspace Jovem Pan Floripa"></div><div class="mainBlock">
       <h2>CONTROLE DE RETIRADA</h2>
       <p>CONFIRA GANHADOR, PRÊMIO, PRAZO E STATUS DE ENTREGA.</p>
     </div>
@@ -826,7 +823,7 @@ tbody tr:focus-within td{background:#fff8fa}
       <div id="jpExternalReceptionRows" role="list" aria-live="polite">AGUARDANDO CONEXÃO COM FIREBASE...</div>
     </div>
   </section>
-  <main class="list" id="resultList"></main>
+  <h2 class="jpResults">Conferência de retiradas</h2><main class="list" id="resultList"></main>
 </div>
 <div class="receptionModal" id="receptionModal" hidden>
   <div class="receptionModalCard" role="dialog" aria-modal="true" aria-labelledby="receptionModalName">
