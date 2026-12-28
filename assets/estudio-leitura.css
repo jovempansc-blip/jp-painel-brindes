@@ -1,0 +1,90 @@
+body.jp #pautaPanel .studioMainColumn .pautaBody :is(.titleBox,.descBox),
+body.jp #pautaPanel .pautaBody :is(.titleBox,.descBox){
+ min-width:0!important;max-width:100%!important;width:100%!important;text-align:center!important;box-sizing:border-box!important;
+}
+body.jp #pautaPanel .pautaBody > .titleBox > .title,
+body.jp #pautaPanel .pautaBody > .descBox > .desc{
+ margin-inline:auto!important;text-align:center!important;box-sizing:border-box!important;transition:none!important;animation:none!important;
+}
+body.jp #pautaPanel .pautaBody > .titleBox > .title{
+ width:100%!important;min-width:0!important;white-space:nowrap!important;overflow-wrap:normal!important;
+ font-size:var(--jp-fit,32px)!important;letter-spacing:-.03em!important;line-height:1.18!important;
+}
+body.jp #pautaPanel .pautaBody > .descBox > .desc{
+ white-space:pre-line!important;text-wrap:pretty;line-height:1.42!important;
+}
+body.jp .hero img.heroLogo{background:transparent!important;mix-blend-mode:normal!important;border:none!important;box-shadow:none!important}
+body.jp .hero #jpClock{
+ font:700 clamp(25px,2.55vw,38px)/1 Arial,sans-serif;letter-spacing:.01em;color:#b30932;
+ border:0;margin:0;padding:0;font-variant-numeric:tabular-nums;white-space:nowrap
+}
+body.jp .hero #jpClock{display:inline-flex;align-items:center;gap:9px;letter-spacing:-.025em;flex-shrink:0}
+#jpClock .jpDial{display:block;border-radius:50%;width:.94em;height:.94em;background:conic-gradient(#bf1134 var(--angle),#d7dfe9 0);mask:radial-gradient(circle,transparent 54%,black 57%);-webkit-mask:radial-gradient(circle,transparent 54%,black 57%)}
+#jpClock .jpSeconds{font-weight:600;font-size:.64em;letter-spacing:.015em;color:#53627a;padding-left:9px;border-left:1px solid #c9d1de}
+body.jp .hero #jpClock[data-model="1"]{gap:0}
+#jpClock[data-model="1"] .jpDial,#jpClock[data-model="3"] .jpDial{display:none}
+#jpClock[data-model="1"] .jpSeconds{color:inherit;font:inherit;border:0;padding:0;letter-spacing:inherit}
+#jpClock[data-model="1"] .jpSeconds:before{content:":"}
+body.jp .hero #jpClock[data-model="3"]{border-radius:12px;background:white;border:1px solid #e0e5eb;padding:5px 6px 5px 14px;gap:12px;font-size:clamp(22px,2.15vw,31px);color:#45546a}
+#jpClock[data-model="3"] .jpSeconds{color:#fff;background:#b40932;padding:5px 7px;border-radius:7px;border:0;font-size:.74em}
+body.jp #pautaPanel .studioContextBar[hidden]{display:none!important}
+body.jp #pautaPanel .pautaHead.jpHead{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;align-items:center!important;gap:10px!important;padding:14px 25px!important;min-height:106px!important;height:auto!important;background:white!important;border:0!important}
+body.jp #pautaPanel .jpHead .pautaProgram{font:800 clamp(21px,2vw,30px)/1.12 Arial!important;letter-spacing:-.035em!important;white-space:normal!important;text-align:center!important;max-width:36vw!important;overflow:visible!important;color:#192941!important;display:block!important}
+.jpHead .jpStation,.jpHead .jpWhen,.jpHead .jpMeta b,.jpHead .jpReturn,.jpHourTabs,.jpHourTabs button,.jpWinnerAction{display:flex;align-items:center;justify-content:center}
+.jpHead .jpStation{gap:10px;color:#56687e;font:600 13px Arial;letter-spacing:0;text-transform:none;margin-top:6px}
+.jpHead #studioDateSelect,.jpHead .jpReturn{background:none;box-shadow:none;border:none;cursor:pointer;text-transform:none;font:600 13px Arial}
+.jpHead #studioDateSelect{border-left:1px solid #dce2ea;color:inherit;padding:3px 0 3px 10px}
+.jpHead .jpWhen{justify-self:start;gap:14px}
+body.jp #pautaPanel .jpHead .jpWhen #studioTimeSelect{font:900 clamp(32px,3vw,46px)/1 Arial!important;letter-spacing:-.04em!important;background:none!important;padding:0!important;color:#b30932!important;min-width:0!important;border:0!important;box-shadow:none!important}
+.jpHead .jpMeta{border-left:1px solid #dae1ec;padding-left:14px;text-align:left;text-transform:none}
+.jpHead .jpMeta small{display:block;font:700 10px Arial;text-transform:uppercase;letter-spacing:.06em;color:#657589}
+.jpHead .jpMeta b{justify-content:flex-start;gap:6px;color:#097357;font:700 15px Arial;margin-top:4px}
+.jpHead .jpMeta b:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+body.jp #pautaPanel .jpHead .jpWhen.consulting #studioTimeSelect,.jpHead .consulting b,.jpHead .jpReturn{color:#995900!important}
+.jpHead .jpReturn{gap:5px;padding:5px 0 0}
+.jpReturn svg{width:14px;height:14px}
+body.jp #pautaPanel .jpHead .headNav{display:flex!important;justify-content:flex-end!important;align-items:center!important;position:static!important;width:auto!important;gap:3px!important;justify-self:end!important;flex-wrap:wrap!important}
+body.jp #pautaPanel .jpHead .headNav :is(.promoListBtn,.iconNav){display:inline-flex!important;align-items:center!important;justify-content:center!important;width:38px!important;min-width:38px!important;height:38px!important;background:transparent!important;border:0!important;box-shadow:none!important;color:#556881!important;padding:0!important;border-radius:50%!important}
+body.jp #pautaPanel .jpHead .headNav :is(.promoListBtn,.iconNav):is(:hover,.active,.hasPending){color:#ae1034!important;background:#fff1f4!important}
+.jpHead .headNav svg{display:block;width:20px;height:20px}
+.jpHead :is(#prevItem,#nextItem):before,.jpHead :is(#prevItem,#nextItem):after{content:none!important}
+.jpHourTabs{flex-wrap:wrap;gap:4px 12px;width:100%;margin:0 auto 8px}
+.jpHourTabs button.jpSlot{position:relative;border:0;background:transparent;color:#5c7088;border-radius:0;gap:10px;min-height:44px;max-width:100%;padding:6px 12px;cursor:pointer;font:600 14px Arial;box-shadow:none;text-transform:none}
+.jpHourTabs .jpSlotName{max-width:min(36vw,340px);white-space:normal;overflow-wrap:anywhere}
+.jpHourTabs button[aria-pressed=true]{color:#13263c;box-shadow:inset 0 -3px #be1434}
+.jpHourTabs button:hover{background:#f6f8fa}
+.jpChecked{color:#08745a;display:flex}.jpWaiting{font-size:12px;color:#986100}.jpWaiting:empty{width:7px;height:7px;background:#d48b19;border-radius:50%}
+body.jp #pautaPanel .studioMainColumn .pautaBody>.titleBox:not(.studioReadingTitleBox){border-bottom:none!important;padding-bottom:0!important}
+body.jp #pautaPanel .pautaBody .pautaActions.jpWinnerAction{justify-content:center!important;gap:12px!important;align-items:center!important;flex-wrap:wrap!important}
+body.jp #pautaPanel .pautaBody .jpWinnerAction #markWinnerBtn{flex:0 0 56px!important;min-width:56px!important;width:56px!important;height:56px!important;padding:0!important;border-radius:50%!important;background:#eef2f7!important;color:#425973!important;border:1px solid #dbe3ec!important;box-shadow:none!important}
+body.jp #pautaPanel .jpWinnerAction #markWinnerBtn:before,body.jp #pautaPanel .jpWinnerAction #markWinnerBtn:after{content:none!important;display:none!important}
+body.jp #pautaPanel .pautaBody .jpWinnerAction #markWinnerBtn:hover{background:#dce6f2!important}
+.jpWinnerAction #markWinnerBtn svg{width:27px;height:27px}
+body.jp #pautaPanel .jpWinnerAction .winnerBox.jpDone{background:#f1faf7!important;border:0!important;box-shadow:none!important;width:auto!important;max-width:100%!important;min-height:0!important;margin:0!important;padding:12px 20px!important;color:#097357!important}
+body.jp #pautaPanel .studioSideRail:has(.studioSideRailEmpty){display:none!important}
+@media(min-width:1001px){
+body.jp.studio #pautaPanel .studioLayoutShell:not(.drawerOpen):has(.studioSideRailEmpty){grid-template-columns:minmax(0,1fr) 220px!important}
+body.jp.studio #pautaPanel .studioLayoutShell:not(.drawerOpen):has(.right .studioSideRailEmpty){grid-template-columns:220px minmax(0,1fr)!important}
+body.jp.studio #pautaPanel .studioLayoutShell:not(.drawerOpen):has(.right .studioSideRailEmpty):has(.left .studioSideRailEmpty){grid-template-columns:minmax(0,1fr)!important}
+body.jp.studio #pautaPanel .studioLayoutShell:not(.drawerOpen):has(.studioSideRailEmpty) .studioMainColumn{grid-column:auto!important;max-width:1060px!important;width:100%;margin:auto!important}
+}
+@media(max-width:1080px){
+body.jp #pautaPanel .pautaHead.jpHead{grid-template-columns:1fr 1fr!important;padding:12px 16px!important}
+body.jp #pautaPanel .jpHead .pautaProgram{grid-column:1/-1;grid-row:1;max-width:100%!important}
+.jpHead .jpMeta small{display:none}
+}
+@media(max-width:680px){
+.jpHead .jpWhen{align-items:start;flex-direction:column;gap:4px}
+.jpHead .jpMeta{padding:0;border:0}
+.jpHead .jpMeta b{font-size:12px}
+body.jp #pautaPanel .jpHead .jpWhen #studioTimeSelect{font-size:27px!important}
+.jpHourTabs button.jpSlot{gap:6px;font-size:13px;padding:6px}
+}
+
+body.jp #pautaPanel .jpHead .pautaProgram{position:static!important;transform:none!important;justify-self:center!important;width:auto!important;min-width:0!important}
+body.jp #pautaPanel .jpRaffleTitle>.jpRaffleFooter{background:none!important;box-shadow:none!important;border:none!important;min-height:0!important;height:auto!important;margin:10px auto 0!important;padding:0!important}
+body.jp #pautaPanel .jpRaffleFooter>.jpRaffleLeft,body.jp #pautaPanel .jpRaffleFooter:before,body.jp #pautaPanel .jpRaffleFooter:after{display:none!important}
+body.jp #pautaPanel .jpRaffleFooter>.jpRaffleRight{background:none!important;font-size:14px!important;color:#526680!important;padding:0!important;justify-content:center!important}
+body.jp #pautaPanel .jpRaffleRight svg{width:17px!important;height:17px!important;flex-basis:17px!important}
+body.jp #pautaPanel .jpRaffleRight strong{font-size:15px!important}
+body.jp #pautaPanel .jpHead #studioDateSelect{pointer-events:auto!important}

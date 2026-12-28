@@ -2787,11 +2787,13 @@ body{background-image:linear-gradient(rgba(244,246,248,.77),rgba(244,246,248,.77
 </style>
 <link rel="stylesheet" href="assets/identidade.css">
 <link rel="stylesheet" href="assets/paineis.css">
+<link rel="stylesheet" href="assets/estudio-leitura.css?v=28a">
+<script src="assets/pauta-dinamica.js?v=28a"></script>
 </head>
 <body class="jp studio">
 <div class="wrap">
   <header class="hero">
-    <img class="heroLogo" src="assets/marcas/studio.svg" alt="Workspace Jovem Pan Floripa">
+    <img class="heroLogo" src="assets/marcas/studio.svg?v=28a" alt="Workspace Jovem Pan Floripa">
     <div class="jpClockWrap"><time id="jpClock" aria-label="Hora local"></time></div></header>
 
   <section class="panel" id="pautaPanel"></section>
@@ -5731,10 +5733,7 @@ function jpMultiTitleMarkup(rows,item){
   return `<div class="jpMultiTitleTag"><b>${group.length===2?'SORTEIO DUPLO':'SORTEIO MÚLTIPLO'} · PRÊMIO ${index+1} DE ${group.length}</b></div>`;
 }
 function studioMultiPrizeMarkup(rows,item){
-  const group=studioSameSlotPrizes(rows,item);
-  if(group.length<2)return '';
-  const hour=esc(pad(slotParts(item.slot).hour)+'H00');
-  return `<nav class="studioMultiPrizes jpMultiV2" aria-label="PRÊMIOS DESTE HORÁRIO"><span class="jpMultiHeading"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 10 3l4 4a2 2 0 0 0 3 3l4 4-7 7-4-4a2 2 0 0 0-3-3z"/><path d="m11 9 4 4"/></svg>${hour} · ${group.length} PRÊMIOS NESTE HORÁRIO</span>${group.map((i,index)=>{const status=jpMultiResultStatus(i);return `<button type="button" data-studio-select-prize="${esc(i.id)}" data-done="${status.done?'1':'0'}" class="jpMultiChoice ${i.id===item.id?'active':''}" title="${esc(itemTitle(i))}" aria-pressed="${i.id===item.id?'true':'false'}"><span class="jpMultiName">${index+1}º PRÊMIO · ${esc(jpMultiShortName(i))}</span><span class="jpMultiStatus">${esc(formatStudioTime(i.slot))} · ${esc(status.label)}</span></button>`;}).join('')}</nav>`;
+  return JPStudioLayout.tabs(studioSameSlotPrizes(rows,item),item);
 }
 function step(delta){
   if(jpGoldenSelectedId){if($('saveWinnerBtn')?.dataset.busy==='1')return;jpGoldenClose();render();return;}
@@ -5914,7 +5913,7 @@ function render(){
     ` : isVirtual ? `
       <div class="emptyStudioBox"><strong>SEM PAUTA PARA ESTE HORÁRIO</strong><span>NENHUM PRÊMIO, PROMOÇÃO OU MERCHAN CADASTRADO PARA ${manual?'ESTA DATA E HORÁRIO':'AGORA'}.</span></div>
     ` : `
-      <div class="titleBox ${jpStudioGolden(item)?'jpRaffleTitle jpGoldenTitle':''}">${jpStudioGolden(item)?'<div class="jpMultiTitleTag"><b>GOLDEN BREAK · AÇÃO ESPECIAL</b></div>':jpMultiTitleMarkup(rows,item)}<h1 class="title" data-jp-official-reading="title" style="${studioReadingInlineStyle(item,'title')}">${esc(studioReadingText(item,'title'))}</h1>${jpStudioGolden(item)?jpGoldenCardFooter(item):''}</div>${jpStudioGolden(item)?'<button type="button" class="jpGoldenBack" data-jp-golden-back>← VOLTAR À PAUTA CONVENCIONAL</button>':''}
+      <div class="titleBox ${jpStudioGolden(item)?'jpRaffleTitle jpGoldenTitle':''}">${jpStudioGolden(item)?'<div class="jpMultiTitleTag"><b>GOLDEN BREAK · AÇÃO ESPECIAL</b></div>':''}<h1 class="title" data-jp-official-reading="title" style="${studioReadingInlineStyle(item,'title')}">${esc(studioReadingText(item,'title'))}</h1>${jpStudioGolden(item)?jpGoldenCardFooter(item):''}</div>${jpStudioGolden(item)?'<button type="button" class="jpGoldenBack" data-jp-golden-back>← VOLTAR À PAUTA CONVENCIONAL</button>':''}
       <div class="descBox"><p class="desc" data-jp-official-reading="desc" style="${studioReadingInlineStyle(item,'desc')}">${esc(studioReadingText(item,'desc'))}</p></div>
       ${winnerBlock || (jpStudioGolden(item)?'':studioResultCountdownBox(item))}
       <div class="pautaActions"><button class="winnerBtn" id="markWinnerBtn" type="button" aria-label="${item.winnerName ? 'GANHADOR REGISTRADO' : 'INDICAR GANHADOR'}" title="${item.winnerName ? 'GANHADOR REGISTRADO · BOTÃO DIREITO NO NOME PARA CORRIGIR' : 'INDICAR GANHADOR'}"><span class="trophy">🏆</span></button></div>
@@ -5943,6 +5942,7 @@ function render(){
       <aside class="studioSideRail right" id="studioSideMerchanRail" hidden></aside>
       ${buildStudioDrawer(item)}
     </div>`;
+  JPStudioLayout.install(item,promo);
   $('prevItem').addEventListener('click',()=>step(-1));
   $('nextItem').addEventListener('click',()=>step(1));
   const winnerBtn=$('markWinnerBtn'); if(winnerBtn) winnerBtn.onclick=openWinnerModal;
@@ -6075,66 +6075,6 @@ initWinnerBank(false);
 </script>
 <!-- AV-57.6.6.24 · FIREBASE ÚNICO + LISTENERS RTDB GRANULARES -->
 <script src="assets/jp-estudio-rodape-aprovado.js?v=JP_GOLDEN_BREAK_QA_20261222"></script>
-<script id="jp-studio-prize-autofit-script">
-(() => {
-  'use strict';
-  const panel=document.getElementById('pautaPanel');
-  if(!panel)return;
-  const selector='#pautaPanel .pautaBody > .titleBox:not(.studioReadingTitleBox) > .title[data-jp-official-reading="title"]';
-  const sheet=document.createElement('style');
-  sheet.id='jp-studio-prize-autofit';
-  sheet.textContent=selector+'[data-jp-title-fit="single"]{white-space:nowrap!important;min-width:0!important;}'+selector+'[data-jp-title-fit="balanced"]{white-space:normal!important;text-wrap:balance!important;overflow-wrap:anywhere!important;min-width:0!important;}'+selector+'[data-jp-title-fit]{}';
-  document.head.appendChild(sheet);
-  const fontRule=sheet.sheet.cssRules[2].style;
-  let activeTitle=null, observedHost=null, observedWidth=-1, frame=0;
-  const resize=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{
-    const width=entries[0]?.contentRect.width;
-    if(Number.isFinite(width)&&Math.abs(width-observedWidth)>.25){observedWidth=width;schedule();}
-  }):null;
-  function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;fit();});}
-  function contentWidth(title){
-    const css=getComputedStyle(title);
-    return title.clientWidth-(parseFloat(css.paddingLeft)||0)-(parseFloat(css.paddingRight)||0);
-  }
-  function fits(title){
-    const available=contentWidth(title);
-    if(available<=0)return false;
-    const range=document.createRange();range.selectNodeContents(title);
-    return range.getBoundingClientRect().width<=available-1 && title.scrollWidth<=title.clientWidth+1;
-  }
-  function fit(){
-    const title=panel.querySelector(selector);
-    if(activeTitle&&activeTitle!==title)activeTitle.removeAttribute('data-jp-title-fit');
-    activeTitle=title;
-    const host=title?.parentElement||null;
-    if(host!==observedHost){resize?.disconnect();observedHost=host;observedWidth=-1;if(host)resize?.observe(host);}
-    fontRule.removeProperty('font-size');
-    if(!title)return;
-    title.removeAttribute('data-jp-title-fit');
-    const base=parseFloat(getComputedStyle(title).fontSize);
-    if(!Number.isFinite(base)||base<=0||contentWidth(title)<=0||!title.textContent.trim())return;
-    title.setAttribute('data-jp-title-fit','single');
-    if(fits(title))return;
-    const min=base*.75;
-    const set=size=>fontRule.setProperty('font-size',size+'px','important');
-    set(min);
-    if(!fits(title)){title.setAttribute('data-jp-title-fit','balanced');return;}
-    let low=min,high=base;
-    for(let i=0;i<10;i++){
-      const mid=(low+high)/2;set(mid);
-      if(fits(title))low=mid;else high=mid;
-    }
-    set(low);
-  }
-  new MutationObserver(records=>{
-    if(records.some(r=>r.target===panel||r.target===activeTitle||r.target===activeTitle?.parentElement||r.target.parentElement===activeTitle||
-      (r.type==='childList'&&Array.from(r.addedNodes).some(n=>n.nodeType===1&&(n.matches(selector)||n.querySelector(selector))))))schedule();
-  }).observe(panel,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['style','class']});
-  window.addEventListener('resize',schedule,{passive:true});
-  document.fonts?.ready.then(schedule);
-  document.fonts?.addEventListener?.('loadingdone',schedule);
-  schedule();
-})();
-</script>
-<script src="assets/leitura.js"></script></body>
+
+<script src="assets/leitura.js?v=28a"></script></body>
 </html>

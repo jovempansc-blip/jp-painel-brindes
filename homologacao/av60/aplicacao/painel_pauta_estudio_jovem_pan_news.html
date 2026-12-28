@@ -2311,11 +2311,13 @@ tbody tr:focus-within td{background:#fff8fa}
 </style>
 <link rel="stylesheet" href="assets/identidade.css">
 <link rel="stylesheet" href="assets/paineis.css">
+<link rel="stylesheet" href="assets/estudio-leitura.css?v=28a">
+<script src="assets/pauta-dinamica.js?v=28a"></script>
 </head>
 <body class="jp news">
 <div class="wrap">
   <header class="hero">
-    <img class="heroLogo" src="assets/marcas/news.svg" alt="JP Workspace NEWS • Jovem Pan Floripa">
+    <img class="heroLogo" src="assets/marcas/news.svg?v=28a" alt="JP Workspace NEWS • Jovem Pan Floripa">
     <div class="jpClockWrap"><time id="jpClock" aria-label="Hora local"></time></div>
     </header>
 
@@ -3671,9 +3673,7 @@ function studioChoosePrizeAtSlot(id){
 window.studioChoosePrizeAtSlot=studioChoosePrizeAtSlot;
 document.addEventListener('click',e=>{const button=e.target.closest('[data-studio-select-prize]');if(button){e.preventDefault();studioChoosePrizeAtSlot(button.dataset.studioSelectPrize);}});
 function studioMultiPrizeMarkup(rows,item){
-  const group=studioSameSlotPrizes(rows,item);
-  if(group.length<2)return '';
-  return `<nav class="studioMultiPrizes" aria-label="PRÊMIOS DESTE HORÁRIO"><span>${group.length} PRÊMIOS NESTE HORÁRIO</span>${group.map((i,index)=>`<button type="button" data-studio-select-prize="${esc(i.id)}" class="${i.id===item.id?'active':''}" title="${esc(upper(i.title||i.prize||'PRÊMIO'))}" aria-pressed="${i.id===item.id?'true':'false'}">${index+1} · ${esc(upper(i.title||i.prize||'PRÊMIO'))}</button>`).join('')}</nav>`;
+  return JPStudioLayout.tabs(studioSameSlotPrizes(rows,item),item);
 }
 function step(delta){
   const same=currentDisplayItem?studioSameSlotPrizes(allPrizeRows(),currentDisplayItem):[];
@@ -3812,6 +3812,7 @@ function render(){
     <div class="pautaBody ${isVirtual&&!promo?'emptyState':''}">${studioMultiPrizeMarkup(rows,item)}${promoBody}</div>
     ${buildPromoFooter(item)}</div>${buildStudioReadCenter(item)}</div>`;
   if(openShortcut && priorHour===item.date+'|'+item.slot)$(openShortcut)?.classList.add('show');
+  JPStudioLayout.install(item,promo);
   $('prevItem').addEventListener('click',()=>{selectedPromoId=null;step(-1);});
   $('nextItem').addEventListener('click',()=>{selectedPromoId=null;step(1);});
   if(studioConsultOtherDate()) ['markWinnerBtn','confirmPromoReadInline','savePromoResultInline'].forEach(id=>{const button=$(id);if(button){button.disabled=true;button.dataset.studioConsultDisabled='1';button.title='CONSULTA DE OUTRA DATA · SOMENTE LEITURA';}});
@@ -3879,6 +3880,6 @@ render();
 initFirebaseSync();
 </script>
 <script src="assets/av60-hml-auth.js"></script>
-<script src="assets/leitura.js"></script>
+<script src="assets/leitura.js?v=28a"></script>
 </body>
 </html>
