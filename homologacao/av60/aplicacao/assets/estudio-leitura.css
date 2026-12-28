@@ -140,3 +140,8 @@ body.jp #pautaPanel .pautaBody:has(.jpRaffleDone:not(.jpGoldenFooter)) .jpDone:h
   body.jp #pautaPanel .pautaBody .pautaActions.jpWinnerAction:has(.jpDone){grid-template-columns:0 minmax(0,1fr) 44px!important;gap:2px!important;padding:8px!important}
   body.jp #pautaPanel .jpDone .winnerListItem{padding:2px!important;gap:5px!important}
 }
+
+/* Centraliza o estado vazio na área de leitura disponível. */
+body.jp #pautaPanel .studioMainColumn .pautaBody.emptyState > .emptyStudioBox{
+  align-self:center!important;margin-inline:auto!important;max-width:100%!important;box-sizing:border-box;
+}
