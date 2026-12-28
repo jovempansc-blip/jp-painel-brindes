@@ -88,3 +88,55 @@ body.jp #pautaPanel .jpRaffleFooter>.jpRaffleRight{background:none!important;fon
 body.jp #pautaPanel .jpRaffleRight svg{width:17px!important;height:17px!important;flex-basis:17px!important}
 body.jp #pautaPanel .jpRaffleRight strong{font-size:15px!important}
 body.jp #pautaPanel .jpHead #studioDateSelect{pointer-events:auto!important}
+
+/* O horário ocupa a largura real dos dígitos, inclusive em fontes mais largas. */
+body.jp #pautaPanel .jpHead .jpWhen #studioTimeSelect{
+  flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;
+  max-width:none!important;white-space:nowrap!important;margin:0!important;
+  font-variant-numeric:tabular-nums;
+}
+.jpHead .jpMeta{flex:none}
+@media(min-width:681px){.jpHead .jpWhen{column-gap:20px}}
+body.jp #pautaPanel .pautaHead.jpHead{container:studioHeader / inline-size}
+@container studioHeader (max-width:990px){
+  body.jp #pautaPanel .jpHead .pautaProgram{grid-column:1/-1;grid-row:1;max-width:100%!important}
+  body.jp #pautaPanel .jpHead .headNav{grid-column:-2/-1;min-width:0!important}
+}
+@container studioHeader (max-width:570px){
+  .jpHead .jpWhen{align-items:start;flex-direction:column;gap:4px}
+  .jpHead .jpMeta{padding:0;border:0}
+  .jpHead .jpMeta small{display:none}
+}
+
+/* Resultado: identificação central e ação de correção no mesmo bloco. */
+body.jp #pautaPanel .pautaBody .pautaActions.jpWinnerAction:has(.jpDone){
+  display:grid!important;grid-template-columns:44px minmax(0,1fr) 44px!important;
+  width:fit-content!important;max-width:100%!important;min-width:min(340px,100%)!important;
+  margin:20px auto 0!important;padding:10px!important;gap:6px!important;
+  box-sizing:border-box;background:#f1faf7!important;border:1px solid #d7ede5!important;border-radius:16px!important;
+}
+body.jp #pautaPanel .jpWinnerAction .winnerBox.jpDone{
+  grid-column:2;grid-row:1;min-width:0!important;padding:4px 0!important;gap:5px!important;
+  background:transparent!important;overflow-wrap:anywhere;text-align:center!important;
+}
+body.jp #pautaPanel .jpWinnerAction .jpDone:after{display:none!important}
+body.jp #pautaPanel .jpDone .winnerLabel{font:700 11px/1.4 Arial!important;color:#14765b!important;letter-spacing:.1em!important}
+body.jp #pautaPanel .jpDone :is(.winnerName,.winnerListName){
+  font:800 clamp(17px,1.6vw,24px)/1.22 Arial!important;color:#103f35!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;min-width:0!important;
+}
+body.jp #pautaPanel .jpDone .winnerList{display:grid!important;grid-template-columns:1fr!important;gap:6px!important;min-width:0!important}
+body.jp #pautaPanel .pautaBody .jpWinnerAction .jpDone~#markWinnerBtn{
+  grid-column:3;grid-row:1;width:44px!important;min-width:44px!important;height:44px!important;
+  background:transparent!important;color:#476778!important;border:0!important;border-radius:10px!important;
+}
+body.jp #pautaPanel .jpWinnerAction .jpDone~#markWinnerBtn svg{width:21px;height:21px}
+body.jp #pautaPanel .pautaBody .jpWinnerAction .jpDone~#markWinnerBtn:hover{background:#dcefe8!important}
+body.jp #pautaPanel .pautaBody:has(.jpDone) .jpRaffleFooter.jpRaffleDone:not(.jpGoldenFooter){display:none!important}
+body.jp #pautaPanel .pautaBody:has(.jpRaffleDone:not(.jpGoldenFooter)) .jpDone .winnerLabel:before{content:"✓ ";font-size:14px}
+body.jp #pautaPanel .pautaBody:has(.jpRaffleDone:not(.jpGoldenFooter)) .jpDone .winnerLabel:after{content:" CONFIRMADO"}
+body.jp #pautaPanel .pautaBody:has(.jpRaffleDone:not(.jpGoldenFooter)) .jpDone:has(.winnerList) .winnerLabel:after{content:" CONFIRMADOS"}
+@media(max-width:540px){
+  body.jp #pautaPanel .pautaBody .pautaActions.jpWinnerAction:has(.jpDone){grid-template-columns:0 minmax(0,1fr) 44px!important;gap:2px!important;padding:8px!important}
+  body.jp #pautaPanel .jpDone .winnerListItem{padding:2px!important;gap:5px!important}
+}
