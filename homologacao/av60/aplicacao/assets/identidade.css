@@ -1,0 +1,4 @@
+/* Identidade AV60 • arte para fundos claros */
+body img[src^="assets/marcas/"]{object-fit:contain!important;filter:none!important;mix-blend-mode:multiply;flex-shrink:1;min-width:0}
+body .appHeader .brand img.logo,body .headBrand img[src^="assets/marcas/"],body .executiveHeader img.brandLogo{width:min(235px,70vw)!important;height:auto!important;max-height:46px!important;max-width:100%!important}
+body .hero .heroLogo,body .logoBar img[src^="assets/marcas/"]{width:min(288px,100%)!important;height:auto!important;max-height:56px!important}

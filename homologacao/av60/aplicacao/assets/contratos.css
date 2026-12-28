@@ -1,0 +1,84 @@
+#prizeBox{margin:auto;width:min(920px,96vw);max-height:94dvh;padding:0;border:0;border-radius:20px;background:white;color:#172238;box-shadow:0 25px 80px #10223840;font:14px Arial,sans-serif}
+#prizeBox::backdrop{background:#0c192b94;backdrop-filter:blur(4px)}
+#prizeBox [hidden]{display:none!important}
+#av60Form{margin:0;color:#172238;text-transform:none}
+#av60Form header,#av60Form footer{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;border-bottom:1px solid #e5eaf1;gap:10px;background:white;position:static}
+#av60Form b{font-size:11px;color:#df1335;letter-spacing:1.1px;text-transform:uppercase}
+#av60Form h2{margin:5px 0 0;font:700 25px Arial;color:#172238}
+#av60Form main{display:grid;grid-template-columns:1.7fr 1fr;padding:22px 28px!important;gap:26px;margin:0}
+#av60Form .two,#av60Form .three{display:grid;grid-template-columns:1.55fr 1fr;gap:12px}
+#av60Form .three{grid-template-columns:1fr 1.3fr 1.3fr}
+#av60Form label{display:block;font:bold 13px Arial;color:#314057;margin:0 0 14px;text-transform:none}
+#av60Form input,#av60Form select,#av60Form textarea{display:block;box-sizing:border-box;margin-top:6px;border:1px solid #d5dee9;background:white;color:#172238;border-radius:9px;padding:10px 11px;font:14px Arial;width:100%;min-width:0;text-transform:none;resize:vertical;outline-color:#ef1741}
+#av60Form input[type=hidden]{display:none}
+#av60Form article,#av60Form .quota{border-radius:15px;padding:22px;background:#14233a;color:white;overflow-wrap:anywhere}
+#av60Form article b{color:#ff8594}
+#av60Form h3{font:bold 21px/1.2 Arial;margin:15px 0;color:inherit}
+#av60Form p{font:14px/1.5 Arial;margin:8px 0 0;color:inherit}
+#av60Form article p{color:#dde5f3}
+#av60Form .quota{margin-top:14px;background:#f2f6fb;color:#40516b}
+#av60Form .quota b{color:#50617b}
+#av60Form strong{font-size:38px;line-height:1.6;color:#172238}
+#av60Form h4{font:700 14px/1.6 Arial;color:#15243c;margin:0 0 10px;border-bottom:1px solid #dce4ed;padding-bottom:12px}
+#av60Form summary{cursor:pointer;font:bold 12px Arial;color:#475875;padding:9px 0}
+#av60Form details{border-top:1px solid #e2e9f1;padding:4px 0}
+#av60Form button{border:none;border-radius:9px;background:#edf2f8;color:#253855;cursor:pointer;padding:12px 18px;font:bold 14px Arial}
+#av60Form #pzX{padding:4px 10px;font-size:22px}
+#av60Form #forward,#av60Form #av60Save{background:#df1236;color:white}
+#av60Form footer{border-top:1px solid #e5eaf1;position:sticky;bottom:0}
+#av60Feedback{margin-right:auto;font-size:12px;font-weight:bold}
+#av60Form #samples{margin:0 0 16px;color:#566780;font-size:12px}
+#av60Form #samples button{font-size:12px;margin-left:6px;padding:8px 10px}
+#av60Form button:hover{filter:brightness(.93)}
+@media(max-width:740px){#av60Form main,#av60Form .two,#av60Form .three{grid-template-columns:1fr;gap:0}#av60Form main,#av60Form header,#av60Form footer{padding:14px}#av60Form footer{flex-wrap:wrap}#av60Form #samples button{margin:4px}}
+#pzSummary{color:#304461;background:#f2f6fb;padding:10px 16px;border-radius:9px;font:700 13px Arial}
+#pzResult{color:#117155;font:700 12px Arial}
+#av60MasterPanel{padding-bottom:12px}
+#av60MasterRows button{margin:3px}
+#av60MasterPanel>div{flex-wrap:wrap}
+#av60Form #pzHistory{margin:0 0 14px;padding:10px 12px;background:#edf7f4;border-radius:10px}
+#av60Form #pzHistoryLabel{color:#12684f;margin:0 0 6px}
+#pzHistory>div{display:flex;gap:8px}
+#av60Form #pzVersions{flex:1;margin:0;font-size:12px;text-overflow:ellipsis}
+#av60Form #pzApply{color:white;background:#176550;font-size:12px;padding:8px 10px}
+#av60Form main>section{min-width:0}
+#av60Form .pzNumbers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px;font:13px Arial;color:#50617b;container-type:inline-size}
+#av60Form .pzNumbers strong{display:block;font-size:clamp(24px,14cqi,38px);line-height:1.25;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+#av60Form #pzBalanceBox{border-left:1px solid #d3dee9;padding-left:16px;color:#047354}
+#av60Form #pzBalanceBox :is(b,strong){color:inherit}
+#av60Form #pzBalanceBox.over,#av60Form #pzWarning{color:#bc1438}
+#av60Form #pzWarning{grid-column:1/-1;font:bold 13px/1.35 Arial;margin-top:10px}
+#av60Form #av60Save:disabled{opacity:.5;cursor:not-allowed}
+#av60Form #pzTo:not([hidden])~aside{position:sticky;top:12px;align-self:start}
+@media(max-width:740px){
+ #av60Form #pzTo:not([hidden])~aside,#av60Form #pzTo:not([hidden])~aside .quota{display:contents}
+ #av60Form #pzTo:not([hidden])~aside .pzNumbers{order:-1;position:sticky;top:0;z-index:1;background:#f2f6fb;border-radius:12px;padding:12px 16px;margin:0}
+ #av60Form #pzTo:not([hidden])~aside .pzNumbers strong{font-size:26px}
+ #av60Form #pzTo details{scroll-margin-top:130px}
+ #av60Form footer{z-index:2}
+}
+body .appHeader .topTools .monthHeaderField{width:224px!important;flex:0 0 224px!important;min-width:0!important}
+body .appHeader .topTools :is(#monthInput,#globalSearchInput){width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+body .appHeader .topTools .globalSearchField{min-width:0!important}
+@media(max-width:1219px){body .appHeader .topTools{display:flex!important;flex-wrap:wrap!important;gap:12px!important;width:100%!important}body .appHeader .topTools .globalSearchField{flex:1 1 240px!important}}
+@media(max-width:560px){body .appHeader .topTools .monthHeaderField{flex-basis:100%!important}}
+#quickStatus:not(:empty){padding:10px 15px;margin:8px 0;background:#edf3fa;color:#1f3859;font:bold 13px Arial}
+#av60Form #seeStudio{width:100%;margin:14px 0;background:#17283f;color:white;padding:15px}
+#av60Form .quota{margin-top:0}
+#airDialog{padding:0;width:98vw;height:96dvh;max-width:98vw;max-height:96dvh;border:0;border-radius:14px;margin:auto;overflow:hidden;background:white}
+#airDialog[open]{display:flex;flex-direction:column}
+#airDialog::backdrop{background:#0a172ccc}
+#airDialog>div{padding:12px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font:16px Arial;color:#152641}
+#airDialog select,#airDialog button{border:0;background:#eff3f7;color:#192c48;font:bold 14px Arial;padding:10px;border-radius:8px;cursor:pointer}
+#airDialog button{margin-left:auto;background:#c91135;color:white}
+#airFrame{border:none;flex:1;width:100%}
+body .appHeader .topTools .field:is(.monthHeaderField,.globalSearchField){display:grid!important;grid-template-rows:14px 38px!important;gap:4px!important;align-items:center!important;margin:0!important;padding:0!important}
+body .appHeader .topTools .field:is(.monthHeaderField,.globalSearchField)>label{line-height:14px!important;margin:0!important;padding:0!important}
+body .appHeader .topTools :is(#monthInput,#globalSearchInput){margin:0!important;height:38px!important}
+#distDetailedView .distMainTable .distPrizeCol{width:clamp(240px,21vw,315px)!important}
+#distDetailedView .distMainTable .distActionCol{width:203px!important}
+#distDetailedView .distMainTable .distGenerateCol{width:85px!important}
+#distDetailedView .distActions{flex-wrap:wrap!important;gap:4px!important}
+#distDetailedView .distActions .actionIcon{width:26px!important;min-width:26px!important;max-width:26px!important;padding:2px!important}
+#distDetailedView .distGenerateBtn{min-width:0!important;max-width:74px!important;padding:6px!important}
+#distDetailedView .tableWrap{overflow-x:auto!important}
