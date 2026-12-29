@@ -4013,25 +4013,26 @@ body.programDragActive #view-programacao .programCard.programDropCardTarget{outl
 <style id="jp-golden-manual-style">.jpGoldenManualSlot .jpManualSlotTime{color:#9b7734!important}.jpGoldenManualSlot .jpManualDrop,.jpGoldenAdd{background:#faf6ed!important;color:#906b2c!important;border-color:#d8c196!important}.jpManualEntry.jpGoldenManualCard{background:#191c21!important;color:#fff!important;border-color:#c5a363!important}.jpGoldenManualCard strong{color:#fff!important}.jpGoldenManualCard small,.jpGoldenManualCard .icon{color:#e0bf7b!important}</style>
 <link rel="stylesheet" href="assets/identidade.css">
 <link rel="stylesheet" href="assets/compacto.css">
+<link rel="stylesheet" href="assets/operacoes-topo.css?v=03">
 </head>
 <body>
 <div class="wrap">
-  <header class="appHeader">
+  <header class="appHeader opHeader">
     <div class="brand">
       <img class="logo" alt="JOVEM PAN FLORIPA" src="assets/marcas/operacoes.svg" />
       <div class="brandTitle"><strong>Painel de Operações Artísticas</strong><span>PROGRAMAÇÃO + DISTRIBUIÇÃO GERAL</span></div>
     </div>
     <div class="topTools">
-      <div class="field monthHeaderField"><label>MÊS</label><input class="control" type="month" id="monthInput" value=""></div>
-      <div class="field globalSearchField"><label>BUSCA GLOBAL</label><input class="control" id="globalSearchInput" type="search" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-controls="globalSearchDropdown" aria-expanded="false" placeholder="PRÊMIO, GANHADOR, PROMOÇÃO..."><div id="globalSearchDropdown" class="globalSearchDropdown" role="listbox" aria-label="RESULTADOS DA BUSCA GLOBAL"></div></div>
+      <div class="field globalSearchField"><label for="globalSearchInput" class="visuallyHidden">Busca global</label><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="22" height="22"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input class="control" id="globalSearchInput" type="search" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-controls="globalSearchDropdown" aria-expanded="false" placeholder="Prêmio, ganhador, promoção..."><div id="globalSearchDropdown" class="globalSearchDropdown" role="listbox" aria-label="RESULTADOS DA BUSCA GLOBAL"></div></div>
+      <div class="field monthHeaderField"><label for="monthInput" class="visuallyHidden">Mês</label><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4"/></svg><input class="control" lang="pt-BR" type="month" id="monthInput" value=""><span aria-hidden="true" id="opMonthCaption"></span></div>
       <div class="toolbar" aria-label="AÇÕES RÁPIDAS DO PAINEL">
         <button class="btn syncStatusBtn saving" id="syncStatusBtn" type="button" title="STATUS DO BANCO" aria-label="STATUS DO BANCO">
           <span class="syncDot" aria-hidden="true"></span>
           <span class="visuallyHidden" id="syncStatusText">CONECTANDO</span>
         </button>
         <div class="headerQuickActions">
-          <button class="btn iconBtn" id="exportPdfBtn" title="EXPORTAR EM PDF" aria-label="EXPORTAR EM PDF" data-tip="PDF"><span class="iconGlyph">PDF</span><span class="visuallyHidden">EXPORTAR EM PDF</span></button>
-          <button class="btn iconBtn returnBellBtn" id="returnBellBtn" title="RETORNOS / REAPROVEITAMENTO" aria-label="RETORNOS / REAPROVEITAMENTO" data-tip="ALERTAS"><span class="iconGlyph">🔔</span><span class="returnBellCount" id="returnBellCount">0</span><span class="visuallyHidden">RETORNOS</span></button>
+          <button class="btn iconBtn" id="exportPdfBtn" title="EXPORTAR EM PDF" aria-label="EXPORTAR EM PDF" data-tip="PDF"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="22" height="22"><path d="M5 10V2h10l5 5v15H5v-2M15 2v6h5M3 18v-5h2a1.4 1.4 0 0 1 0 2.8H3M9 13v5h1a2.5 2.5 0 0 0 0-5zM15 18v-5h3m-3 2.5h2"/></svg><span class="visuallyHidden">EXPORTAR EM PDF</span></button>
+          <button class="btn iconBtn returnBellBtn" id="returnBellBtn" title="RETORNOS / REAPROVEITAMENTO" aria-label="RETORNOS / REAPROVEITAMENTO" data-tip="ALERTAS"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="22" height="22"><path d="M18 9a6 6 0 0 0-12 0c0 5-2.5 6-2.5 8h17C20.5 15 18 14 18 9ZM10 20a2.4 2.4 0 0 0 4 0M12 2v1"/></svg><span class="returnBellCount" id="returnBellCount">0</span><span class="visuallyHidden">RETORNOS</span></button>
         </div>
       </div>
     </div>
@@ -9103,7 +9104,11 @@ function render(){
   if(repairedInvalidAuto.length) saveState(true);
   if(typeof autoConvertDueSchedulesForCurrentMonth==='function'){const convertedCount=autoConvertDueSchedulesForCurrentMonth();if(convertedCount>0)saveState(true);}
   if($('programDaysBox')&&!document.querySelector('#programDaysBox input:checked'))setProgramDaysControls([1,2,3,4,5]);
-  $('monthInput').value=state.currentMonth;renderFilters();renderStats();
+  $('monthInput').value=state.currentMonth;
+  const opMonth = $('monthInput').value;
+  $('opMonthCaption').textContent = /^\d{4}-\d{2}$/.test(opMonth)
+    ? new Date(opMonth+'-01T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}) : '';
+  renderFilters();renderStats();
   if(activeView==='central')renderCentralOperacao();
   else if(activeView==='programacao')renderProgramacao();
   else if(activeView==='distribuicao')renderDistribuicao();
