@@ -4,25 +4,31 @@
 #view-programacao #programWeekly .periodItems{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px 10px!important;align-items:stretch!important}
 #view-programacao #programWeekly .periodEmpty{grid-column:1/-1;max-width:none!important}
 #view-programacao #programWeekly .programCard{
- grid-template-columns:76px minmax(0,1fr) 24px!important;
- align-items:center!important;gap:9px!important;padding:8px 9px 8px 0!important;
- min-width:0!important;min-height:78px!important;height:auto!important;max-height:none!important;
+ grid-template-columns:74px minmax(0,1fr)!important;
+ align-items:center!important;gap:8px!important;padding:6px 8px 6px 0!important;
+ min-width:0!important;min-height:66px!important;height:66px!important;max-height:none!important;
  border-radius:11px!important;border:1px solid #dfe5ec!important;background:#fbfcfe!important;
 }
 #view-programacao #programWeekly .programCard.isScheduled{box-shadow:inset 3px 0 #e6b65e!important}
 #view-programacao #programWeekly .programCard.isRealized{box-shadow:inset 3px 0 #8bc2ac!important}
 #view-programacao #programWeekly .programCard .programTime{
- display:flex!important;align-items:center!important;justify-content:center!important;align-self:stretch!important;
+ display:flex!important;flex-direction:column;gap:3px;align-items:center!important;justify-content:center!important;align-self:stretch!important;
  width:auto!important;min-width:0!important;min-height:0!important;box-sizing:border-box!important;padding:0 2px!important;
  font:900 18px/1.1 Arial,sans-serif!important;font-variant-numeric:tabular-nums!important;
  letter-spacing:-.6px!important;-webkit-text-stroke:.4px;text-transform:uppercase!important;
  color:#102641!important;border-right:1px solid #dfe5ed!important;white-space:nowrap!important;
 }
-#view-programacao #programWeekly .programCard .programInfo>strong{font:700 11.5px/1.22 Arial!important;letter-spacing:-.08px!important;overflow-wrap:anywhere!important;white-space:normal!important;display:block!important}
-#view-programacao #programWeekly .programCard .programInfo>em{font:10px/1.25 Arial!important;margin:4px 0 6px!important}
-#view-programacao #programWeekly .programCard .programMeta{gap:4px!important;flex-wrap:wrap!important}
-#view-programacao #programWeekly .programCard .programMeta :is(.badge,.programQtyInline){font:600 9px/1.15 Arial!important;min-height:17px!important;padding:3px 6px!important;letter-spacing:0!important}
-#view-programacao #programWeekly .programCard .programSide{min-width:0!important;padding:0!important}
+#view-programacao #programWeekly .programCard .weeklyStation{font:700 8.5px/12px Arial!important;letter-spacing:.25px;color:#637589}
+#view-programacao #programWeekly .programCard .weeklyStation :is(.badge,.weeklyGoldenTag){font:700 7.5px/12px Arial!important;letter-spacing:0!important;padding:1px 2px!important;min-height:0!important;border-radius:4px}
+#view-programacao #programWeekly .programCard .programInfo{display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:30px 18px;gap:3px!important;padding:0!important;margin:0!important}
+#view-programacao #programWeekly .programCard .programInfo>strong{font:700 12px/15px Arial!important;letter-spacing:-.08px!important;overflow-wrap:anywhere!important;white-space:normal!important;display:-webkit-box!important;-webkit-line-clamp:2!important;-webkit-box-orient:vertical!important;overflow:hidden!important;max-width:calc(100% - 30px)!important;width:auto!important;min-width:0!important;margin:0!important;max-height:30px!important;align-self:center}
+#view-programacao #programWeekly .programCard .programMeta{display:flex!important;align-items:center!important;gap:5px!important;flex-wrap:nowrap!important;min-width:0;margin:0!important;padding:0!important}
+#view-programacao #programWeekly .programCard .programMeta em{display:block!important;min-width:0;white-space:nowrap!important;text-overflow:ellipsis;overflow:hidden;font:600 10px/16px Arial!important;margin:0!important;color:#536780;letter-spacing:0}
+#view-programacao #programWeekly .programCard .programMeta :is(.badge,.programQtyInline){flex:none!important;white-space:nowrap;font:700 9px/12px Arial!important;min-height:16px!important;padding:1px 5px!important;letter-spacing:0!important}
+#view-programacao #programWeekly .programCard .programMeta .programQtyInline strong{font:700 10px/12px Arial!important}
+#view-programacao #programWeekly .programCard .programSide{min-width:0!important;padding:0!important;top:5px!important;right:6px!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:6px!important}
+#view-programacao #programWeekly .programCard .programInfo:has(+.programSide .programInfoIcon) .programMeta{padding-right:24px!important}
+#view-programacao #programWeekly .programCard .programSide .programInfoIcon{position:static!important;margin:0!important}
 #view-programacao #programWeekly .programActionMenu>summary{width:24px!important;height:24px!important;border-radius:7px!important}
 #view-programacao #programWeekly .programCard.weeklyGolden{border:1px solid #e6cd90!important;box-shadow:inset 3px 0 #c79326!important;background:#fffaf0!important}
 #view-programacao #programWeekly .weeklyGolden .programTime{color:#865709!important;border-color:#ecddb8!important}
@@ -38,6 +44,6 @@
 }
 @media(max-width:710px){
  #view-programacao #programWeekly .periodItems{grid-template-columns:minmax(0,1fr)!important}
- #view-programacao #programWeekly .programCard{grid-template-columns:66px minmax(0,1fr) 24px!important;gap:6px!important}
+ #view-programacao #programWeekly .programCard{grid-template-columns:66px minmax(0,1fr)!important;gap:6px!important}
  #view-programacao #programWeekly .programCard .programTime{font-size:16px!important}
 }
