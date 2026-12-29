@@ -2316,6 +2316,7 @@ tbody tr:focus-within td{background:#fff8fa}
 <link rel="stylesheet" href="assets/paineis.css">
 <link rel="stylesheet" href="assets/estudio-leitura.css?v=29a">
 <script src="assets/pauta-dinamica.js?v=29a"></script>
+<link rel="stylesheet" href="assets/ganhador-compacto.css?v=1">
 </head>
 <body class="jp news">
 <div class="wrap">
@@ -2330,13 +2331,16 @@ tbody tr:focus-within td{background:#fff8fa}
 
 <div class="modalBackdrop" id="winnerModal">
   <div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="winnerModalTitle">
-    <h3 id="winnerModalTitle">INDICAR GANHADOR(ES)</h3>
-    <p id="winnerModalHint">DIGITE O NOME DO OUVINTE SORTEADO. USE O BOTÃO + QUANDO HOUVER MAIS DE UM GANHADOR PARA O MESMO HORÁRIO.</p>
+    <div class="winHeader"><h3 id="winnerModalTitle">Indicar ganhador</h3></div>
+    <div class="winBody">
+      <p id="winnerModalHint"></p>
     <div class="resultWinnersList" id="winnerInputsList"></div>
-    <button class="resultAddBtn" type="button" id="addWinnerBtn" title="ADICIONAR OUTRO GANHADOR">+</button>
+    
+    </div>
     <div class="modalActions">
-      <button class="modalBtn" type="button" id="cancelWinnerBtn">CANCELAR</button>
-      <button class="modalBtn primary" type="button" id="saveWinnerBtn">SALVAR GANHADOR(ES)</button>
+      <button class="resultAddBtn" type="button" id="addWinnerBtn" title="ADICIONAR OUTRO GANHADOR">+ Ganhador</button>
+      <button class="modalBtn" type="button" id="cancelWinnerBtn">Cancelar</button>
+      <button class="modalBtn primary" type="button" id="saveWinnerBtn">Salvar ganhador</button>
     </div>
   </div>
 </div>
@@ -3631,9 +3635,9 @@ function renderWinnerInputs(names=[]){
   const max=winnerCapacity(item);
   const list=$('winnerInputsList');
   const rows=(names.length?names:['']).slice(0,max);
-  list.innerHTML=rows.map((name,index)=>`<div class="winnerInputLine"><input class="winnerNameField" type="text" maxlength="120" autocomplete="off" value="${esc(name)}" placeholder="GANHADOR ${index+1}"><button class="winnerRemoveBtn" type="button" onclick="removeWinnerInput(${index})" ${rows.length===1?'disabled':''}>×</button></div>`).join('');
+  list.innerHTML=rows.map((name,index)=>`<div class="winnerInputLine"><input class="winnerNameField" type="text" maxlength="120" autocomplete="off" value="${esc(name)}" aria-label="Nome completo do ganhador ${index+1}" placeholder="Nome completo do ouvinte"><button class="winnerRemoveBtn" aria-label="Remover ganhador ${index+1}" type="button" onclick="removeWinnerInput(${index})" ${rows.length===1?'disabled':''}>×</button></div>`).join('');
   const hint=$('winnerModalHint');
-  if(hint) hint.innerHTML=`ESTE HORÁRIO POSSUI <span class="winnerCapacityNote">${max} ${max===1?'PRÊMIO / GANHADOR':'PRÊMIOS / GANHADORES'}</span>. USE O BOTÃO + PARA ADICIONAR OS NOMES.`;
+  if(hint)hint.textContent='Nome completo do ouvinte'+(max>1?' · '+rows.length+' de '+max+' ganhadores':'');
   if($('addWinnerBtn')) $('addWinnerBtn').disabled=rows.length>=max;
 }
 function addWinnerInput(){

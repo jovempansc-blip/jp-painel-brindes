@@ -2791,6 +2791,7 @@ body{background-image:linear-gradient(rgba(244,246,248,.77),rgba(244,246,248,.77
 <script src="assets/pauta-dinamica.js?v=29a"></script>
 <link rel="stylesheet" href="assets/leituras-horario.css?v=01">
 <script src="assets/leituras-horario.js?v=01"></script>
+<link rel="stylesheet" href="assets/ganhador-compacto.css?v=1">
 </head>
 <body class="jp studio">
 <div class="wrap">
@@ -2805,19 +2806,21 @@ body{background-image:linear-gradient(rgba(244,246,248,.77),rgba(244,246,248,.77
 
 <div class="modalBackdrop" id="winnerModal">
   <div class="modalCard" role="dialog" aria-modal="true" aria-labelledby="winnerModalTitle">
-    <h3 id="winnerModalTitle">INDICAR GANHADOR(ES)</h3>
-    <p id="winnerModalHint">DIGITE O NOME DO OUVINTE SORTEADO. USE O BOTÃO + QUANDO HOUVER MAIS DE UM GANHADOR PARA O MESMO HORÁRIO.</p>
-    <div class="winnerBankModalState" id="winnerBankModalState">CONECTANDO AO BANCO DE GANHADORES...</div>
+    <div class="winHeader"><h3 id="winnerModalTitle">Indicar ganhador</h3><div class="winnerBankModalState" id="winnerBankModalState">CONECTANDO AO BANCO DE GANHADORES...</div></div>
+    <div class="winBody">
+      <p id="winnerModalHint"></p>
     <div class="resultWinnersList" id="winnerInputsList"></div>
-    <button class="resultAddBtn" type="button" id="addWinnerBtn" title="ADICIONAR OUTRO GANHADOR">+</button>
+    
     <div class="winnerCorrectionTools" id="winnerCorrectionTools" hidden>
       <div class="winnerCorrectionNotice">REGISTRO JÁ CONFIRMADO. A CORREÇÃO ATUALIZA AUTOMATICAMENTE PROGRAMAÇÃO, ESTÚDIO, RECEPÇÃO E BANCO DE GANHADORES, PRESERVANDO O LOG.</div>
       <div class="winnerCorrectionActions"><button class="modalBtn" type="button" id="moveWinnerBtn">MOVER PARA OUTRO PRÊMIO</button><button class="modalBtn danger" type="button" id="removeWinnerOutcomeBtn">REMOVER GANHADOR</button></div>
       <div class="winnerMovePanel" id="winnerMovePanel" hidden><label for="winnerMoveTargetSelect">PRÊMIO CORRETO</label><select id="winnerMoveTargetSelect"></select><button type="button" id="confirmMoveWinnerBtn">CONFIRMAR MUDANÇA</button></div>
     </div>
+    </div>
     <div class="modalActions">
-      <button class="modalBtn" type="button" id="cancelWinnerBtn">CANCELAR</button>
-      <button class="modalBtn primary" type="button" id="saveWinnerBtn">SALVAR GANHADOR(ES)</button>
+      <button class="resultAddBtn" type="button" id="addWinnerBtn" title="ADICIONAR OUTRO GANHADOR">+ Ganhador</button>
+      <button class="modalBtn" type="button" id="cancelWinnerBtn">Cancelar</button>
+      <button class="modalBtn primary" type="button" id="saveWinnerBtn">Salvar ganhador</button>
     </div>
   </div>
 </div>
@@ -3539,7 +3542,7 @@ function applyWinnerBankSnapshot(value){
     settings:value?.settings||{}
   };
   winnerBankReady=value?.initialized===true||winnerBankRecords.length>0;
-  if(winnerBankReady)setWinnerBankModalState('online','BANCO FIREBASE CONECTADO · '+winnerBankRecords.length+' PREMIAÇÃO(ÕES) NO HISTÓRICO.');
+  if(winnerBankReady)setWinnerBankModalState('online','Firebase conectado · '+winnerBankRecords.length.toLocaleString('pt-BR')+' premiações');
   else setWinnerBankModalState('error','IMPORTAÇÃO INICIAL PENDENTE. A CONFIRMAÇÃO DE GANHADORES ESTÁ BLOQUEADA.');
   if($('winnerModal')?.classList.contains('show'))validateAllWinnerInputs();
   if($('promoResultWinnersList'))validateAllPromoWinnerInputs();
@@ -3591,6 +3594,27 @@ function initWinnerBank(force=false){
   }
 }
 
+function compactWinnerCheck(result,candidate,asOf,folded){
+  const {history,total,status,manualBlocked}=result;
+  const review=status==='PENDENTE'&&candidate;
+  const title=review?'É a mesma pessoa?':status==='APTO'?(total?'Apto para novo sorteio':'Apto · sem histórico'):result.title;
+  const days=(Date.parse(asOf)-Date.parse(history[0]?.date))/86400000;
+  const elapsed=Number.isInteger(days)&&days>=0?(days===0?'hoje':days===1?'há 1 dia':'há '+days+' dias'):'';
+  const count=total===1?'1 premiação':total+' premiações';
+  const meta=review?Math.round(candidate.score*100)+'% de semelhança':total?count:'';
+  const header='<div class="winStatus"><strong>'+esc(title)+'</strong><span>'+esc(meta)+'</span></div>';
+  const choice=review?`<div class="winCompare">Nome no cadastro <b>${esc(candidate.name)}</b></div>
+    <div class="winnerSimilarityActions"><button class="winnerSuggestion" type="button" data-winner-similarity="same" data-candidate-key="${esc(candidate.key)}" data-candidate-name="${esc(candidate.name)}">É a mesma pessoa</button>
+    <button class="winnerSuggestion" type="button" data-winner-similarity="different" data-candidate-key="${esc(candidate.key)}">São pessoas diferentes</button></div>`:
+    status!=='APTO'||result.similarityDifferent?'<div class="winReason">'+esc(result.reason)+'</div>':'';
+  const records=history.length?`<details ${folded?'':'open'}><summary>Histórico${elapsed?' · última premiação '+elapsed:''}</summary>
+    <table><thead><tr><th>Data</th><th>Programa</th><th>Prêmio</th></tr></thead><tbody>
+    ${history.map(r=>'<tr><td>'+esc(formatBR(r.date))+'</td><td>'+esc(r.program||'—')+'</td><td>'+esc(winnerResolvedPrize(r)||'—')+'</td></tr>').join('')}
+    </tbody></table></details>`:'';
+  return '<div class="winFlag">'+header+choice+'</div>'+records+
+    `<button class="winnerManualBtn" type="button" data-winner-manual-toggle="${manualBlocked?'unblock':'block'}" data-winner-name="${esc(result.name)}">${manualBlocked?'Desbloquear ouvinte':'Sugerir não sortear'}</button>`;
+}
+
 function winnerEligibilityHtml(result,suggestions=[]){
   if(!result) return '<div class="winnerEligibilityHead"><strong>DIGITE O NOME COMPLETO PARA CONSULTAR</strong><span>AGUARDANDO</span></div><p>A PESQUISA SERÁ FEITA AUTOMATICAMENTE NO HISTÓRICO DO FIREBASE.</p>';
   const history=result.history.map(record=>`<div><strong>${formatBR(record.date)}</strong><span>${esc(upper(record.program||'PROGRAMA'))}</span><span>${esc(winnerResolvedPrize(record)||'PRÊMIO')}</span></div>`).join('');
@@ -3632,7 +3656,7 @@ function validateAllWinnerInputs(){
     const name=upper(field.value);
     const host=$(`winnerEligibility${index}`);
     if(!name){
-      if(host){ host.className='winnerEligibility neutral'; host.innerHTML=winnerEligibilityHtml(null); }
+      if(host){ host.className='winnerEligibility neutral'; host.innerHTML=''; }
       return {name:'',allowed:false,status:'PENDENTE'};
     }
     const availableHistory=winnerBankRecords.filter(record=>!(record.source==='ESTUDIO_JP1017'&&record.sourceRef===context.sourceRef));
@@ -3643,7 +3667,9 @@ function validateAllWinnerInputs(){
     else if(!result.total&&rejected.size) result={...result,similarityDifferent:true,reason:`${result.reason} REVISÃO DE NOME CONCLUÍDA.`};
     if((counts.get(result.personKey)||0)>1) result={...result,status:'BLOQUEADO',title:'NOME REPETIDO NESTE SORTEIO',reason:'CADA PESSOA DEVE APARECER APENAS UMA VEZ.',allowed:false};
     if(!winnerBankReady) result={...result,status:'BLOQUEADO',title:'CONSULTA INDISPONÍVEL',reason:'AGUARDE A CONEXÃO COM O FIREBASE ANTES DE CONFIRMAR.',allowed:false};
-    if(host){ const visual=result.status==='ATENCAO'?'atencao':result.status==='BLOQUEADO'&&result.blockKind==='SHORT'&&!result.manualBlocked&&!result.samePrize?'curto':result.status==='BLOQUEADO'?'bloqueado':result.status==='PENDENTE'?'neutral':'apto'; host.className=`winnerEligibility ${visual}`; host.innerHTML=winnerEligibilityHtml(result,suggestions); }
+    if(host){ const visual=result.status==='ATENCAO'?'atencao':result.status==='BLOQUEADO'&&result.blockKind==='SHORT'&&!result.manualBlocked&&!result.samePrize?'curto':result.status==='BLOQUEADO'?'bloqueado':result.status==='PENDENTE'?'neutral':'apto'; host.className=`winnerEligibility ${visual}`; const folded=host.querySelector('details:not([open])')&&host.dataset.person===result.personKey;
+      host.dataset.person=result.personKey;
+      host.innerHTML=compactWinnerCheck(result,suggestions[0],context.date,folded); }
     return result;
   });
   updateWinnerSaveState();
@@ -5554,9 +5580,9 @@ function renderWinnerInputs(names=[]){
   const max=winnerCapacity(item);
   const list=$('winnerInputsList');
   const rows=(names.length?names:['']).slice(0,max);
-  list.innerHTML=rows.map((name,index)=>`<div class="winnerCandidate" data-winner-index="${index}"><div class="winnerInputLine"><input class="winnerNameField" type="text" maxlength="120" autocomplete="off" value="${esc(name)}" placeholder="GANHADOR ${index+1}"><button class="winnerRemoveBtn" type="button" onclick="removeWinnerInput(${index})" ${rows.length===1?'disabled':''}>×</button></div><div class="winnerEligibility neutral" id="winnerEligibility${index}">${winnerEligibilityHtml(null)}</div></div>`).join('');
+  list.innerHTML=rows.map((name,index)=>`<div class="winnerCandidate" data-winner-index="${index}"><div class="winnerInputLine"><input class="winnerNameField" type="text" maxlength="120" autocomplete="off" value="${esc(name)}" aria-label="Nome completo do ganhador ${index+1}" placeholder="Nome completo do ouvinte"><button class="winnerRemoveBtn" aria-label="Remover ganhador ${index+1}" type="button" onclick="removeWinnerInput(${index})" ${rows.length===1?'disabled':''}>×</button></div><div class="winnerEligibility neutral" id="winnerEligibility${index}"></div></div>`).join('');
   const hint=$('winnerModalHint');
-  if(hint) hint.innerHTML=`ESTE HORÁRIO POSSUI <span class="winnerCapacityNote">${max} ${max===1?'PRÊMIO / GANHADOR':'PRÊMIOS / GANHADORES'}</span>. USE O BOTÃO + PARA ADICIONAR OS NOMES.`;
+  if(hint)hint.textContent='Nome completo do ouvinte'+(max>1?' · '+rows.length+' de '+max+' ganhadores':'');
   if($('addWinnerBtn')) $('addWinnerBtn').disabled=rows.length>=max;
   winnerInputChecks=[];
   updateWinnerSaveState();
@@ -5579,7 +5605,7 @@ function removeWinnerInput(index){
 function studioWinnerMoveCandidates(item){return studioPublishedPrizeItems().filter(row=>row&&row.id!==item?.id&&row.date===item?.date&&row.sourceType!=='promo-result'&&!upper(row.winnerName||'')&&!(Array.isArray(row.winnerNames)&&row.winnerNames.length)).sort((a,b)=>minutesOf(a.slot)-minutesOf(b.slot)||upper(a.title||'').localeCompare(upper(b.title||'')));}
 function fillWinnerMoveTargets(item){const select=$('winnerMoveTargetSelect');if(!select)return;const rows=studioWinnerMoveCandidates(item);select.innerHTML=rows.length?rows.map(row=>`<option value="${esc(row.id)}">${esc(jpStudioGolden(row)?'GOLDEN BREAK '+row.goldenBreakTime:formatStudioTime(row.slot))} · ${esc(upper(row.title||row.prize||'PRÊMIO'))}</option>`).join(''):'<option value="">NENHUM OUTRO PRÊMIO DISPONÍVEL NESTE DIA</option>';$('confirmMoveWinnerBtn').disabled=!rows.length;}
 function openWinnerModal(){
-  const item=currentItemRecord();if(!item)return;initWinnerBank(true);const existing=existingWinnerNames(item),editing=existing.length>0;renderWinnerInputs(existing);$('winnerModalTitle').textContent=editing?'CORRIGIR GANHADOR(ES)':'INDICAR GANHADOR(ES)';$('winnerModalHint').textContent=editing?'CORRIJA O NOME, MOVA PARA O PRÊMIO CORRETO OU REMOVA O REGISTRO. TODAS AS TELAS SERÃO SINCRONIZADAS.':'DIGITE O NOME DO OUVINTE SORTEADO. USE O BOTÃO + QUANDO HOUVER MAIS DE UM GANHADOR PARA O MESMO HORÁRIO.';$('winnerCorrectionTools').hidden=!editing;$('winnerMovePanel').hidden=true;fillWinnerMoveTargets(item);$('saveWinnerBtn').textContent=editing?'SALVAR CORREÇÃO':'SALVAR GANHADOR(ES)';$('winnerModal').classList.add('show');setTimeout(()=>document.querySelector('.winnerNameField')?.focus(),30);
+  const item=currentItemRecord();if(!item)return;initWinnerBank(true);const existing=existingWinnerNames(item),editing=existing.length>0;renderWinnerInputs(existing);$('winnerModalTitle').textContent=editing?'Corrigir ganhador':'Indicar ganhador';$('winnerCorrectionTools').hidden=!editing;$('winnerMovePanel').hidden=true;fillWinnerMoveTargets(item);$('saveWinnerBtn').textContent=editing?'Salvar correção':'Salvar ganhador';$('winnerModal').classList.add('show');setTimeout(()=>document.querySelector('.winnerNameField')?.focus(),30);
 }
 function closeWinnerModal(){$('winnerModal').classList.remove('show');winnerInputChecks=[];$('winnerMovePanel').hidden=true;}
 
@@ -5672,11 +5698,11 @@ async function saveWinner(){
     // Em erro real, reabre com os nomes digitados para o operador não perder o trabalho.
     openWinnerModal();
     renderWinnerInputs(names);
-    $('winnerModalTitle').textContent=wasEditing?'CORRIGIR GANHADOR(ES)':'INDICAR GANHADOR(ES)';
+    $('winnerModalTitle').textContent=wasEditing?'Corrigir ganhador':'Indicar ganhador';
     setTimeout(()=>document.querySelector('.winnerNameField')?.focus(),30);
   }finally{
     button.dataset.busy='0';
-    button.textContent=existingWinnerNames(currentItemRecord()||{}).length?'SALVAR CORREÇÃO':'SALVAR GANHADOR(ES)';
+    button.textContent=existingWinnerNames(currentItemRecord()||{}).length?'Salvar correção':'Salvar ganhador';
     updateWinnerSaveState();
   }
 }
@@ -5986,7 +6012,7 @@ $('removeWinnerOutcomeBtn')?.addEventListener('click',clearCurrentWinnerOutcome)
 $('confirmMoveWinnerBtn')?.addEventListener('click',moveCurrentWinnerOutcome);
 $('winnerModal').addEventListener('click',e=>{ if(e.target.id==='winnerModal') closeWinnerModal(); });
 $('winnerModal').addEventListener('keydown',e=>{
-  if(e.key==='Enter' && e.target.classList.contains('winnerNameField')){ e.preventDefault(); saveWinner(); }
+  if(e.key==='Enter' && e.target.classList.contains('winnerNameField')){ e.preventDefault(); if(!$('saveWinnerBtn').disabled)saveWinner(); }
   if(e.key==='Escape'){ closeWinnerModal(); }
 });
 

@@ -1,0 +1,47 @@
+#winnerModal .modalCard[role=dialog]{box-sizing:border-box;width:min(560px,94vw)!important;max-width:560px!important;max-height:min(560px,80dvh)!important;height:auto!important;min-height:0!important;display:flex!important;flex-direction:column;overflow:hidden!important;padding:0!important;border-radius:16px!important;text-align:left;color:#172941;background:white;gap:0}
+#winnerModal .modalCard :is(.winHeader,.modalActions){flex:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;padding:13px 18px!important;margin:0!important}
+#winnerModal .winHeader{border-bottom:1px solid #e2e8ef}
+#winnerModal .modalCard #winnerModalTitle{font:800 18px/1.2 Arial!important;text-transform:none;letter-spacing:0;margin:0}
+#winnerModal #winnerBankModalState{margin:0;border:none;background:none;padding:0;font:600 11px/1.3 Arial;text-transform:none;letter-spacing:0}
+#winnerModal .online:before{content:'● ';color:#008557}
+#winnerModal .winBody{overflow:auto;min-height:0;padding:13px 18px;overscroll-behavior:contain}
+#winnerModal #winnerModalHint{font:700 11px/1.3 Arial!important;color:#53657a;margin:0 0 6px!important}
+#winnerModal :is(.winnerCandidate,.winnerEligibility,#winnerInputsList){border:none!important;box-shadow:none!important;background:none!important;display:grid;min-width:0;grid-template-columns:minmax(0,1fr);padding:0!important;gap:8px;margin:0!important;max-height:none!important;overflow:visible!important}
+#winnerModal .winnerCandidate+.winnerCandidate{border-top:1px solid #dce4ed!important;padding-top:10px!important}
+#winnerModal .winnerInputLine{display:flex!important;align-items:center;gap:6px;margin:0}
+#winnerModal .winnerInputLine .winnerNameField{width:0!important;flex:1;min-width:0;height:39px!important;font:700 15px Arial!important;padding:0 11px!important;border-radius:9px!important}
+#winnerModal .winnerNameField:focus{outline:2px solid #577693;outline-offset:-2px}
+#winnerModal :is(.winnerRemoveBtn:disabled,.winnerEligibility:empty,#addWinnerBtn:disabled){display:none!important}
+#winnerModal .winFlag{background:#edf9f4;color:#07694b;padding:10px 12px;border-radius:9px;overflow-wrap:anywhere}
+#winnerModal :is(.atencao,.neutral) .winFlag{background:#fff6e5;color:#874800}
+#winnerModal :is(.bloqueado,.curto) .winFlag{background:#fff0f3;color:#a10532}
+#winnerModal .winStatus{display:flex;justify-content:space-between;align-items:center;gap:5px;flex-wrap:wrap}
+#winnerModal .winStatus strong{font:700 14px/1.25 Arial}
+#winnerModal .winStatus span{font:600 12px Arial}
+#winnerModal :is(.winReason,.winCompare){margin-top:6px;font:500 12px/1.35 Arial}
+#winnerModal .winCompare b{color:#14283c;margin-left:6px;font-size:13px}
+#winnerModal .winnerSimilarityActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#winnerModal .winnerSuggestion{font:700 12px Arial;border-radius:7px;border-color:#dbc491;padding:8px 12px;text-transform:none}
+#winnerModal .winnerManualBtn{justify-self:start;font:600 11px Arial;color:#52677e;border:0;background:none;padding:4px 0;text-transform:none}
+#winnerModal .winnerManualBtn:hover{text-decoration:underline;color:#ac0033}
+#winnerModal details{color:#1b3046}
+#winnerModal summary{cursor:pointer;font:700 13px Arial;padding:4px 0}
+#winnerModal table{margin:5px 0 0;width:100%;table-layout:fixed;border-collapse:collapse}
+#winnerModal :is(td,th){font:500 12px/1.3 Arial;color:#233750;text-align:left;padding:6px 5px;border-bottom:1px solid #e4eaf0;overflow-wrap:anywhere}
+#winnerModal th{font-weight:bold;background:#f4f7fa}
+#winnerModal th:first-child{width:80px}
+#winnerModal th:nth-child(2){width:35%}
+#winnerModal .modalCard .modalActions{border-top:1px solid #e2e8ef;justify-content:flex-end}
+#winnerModal .modalActions button{font:700 12px Arial!important;text-transform:none!important;letter-spacing:0!important;min-height:35px!important;padding:8px 12px!important;border-radius:8px!important;width:auto!important}
+#winnerModal #addWinnerBtn{margin:0 auto 0 0;color:#b00034;background:white;border:0}
+@media(max-width:500px){
+#winnerModal .modalCard :is(.winHeader,.modalActions),#winnerModal .winBody{padding:10px!important}
+#winnerModal .modalActions button{padding:7px!important;font-size:11px!important}
+#winnerModal .winnerSimilarityActions button{flex:1}
+#winnerModal th:first-child{width:70px}
+}
+#winnerModal .modalCard .modalActions #addWinnerBtn{width:auto!important;max-width:none!important;height:auto!important;white-space:nowrap;padding:6px 0!important;margin:0 auto 0 0!important;font:700 12px Arial!important;background:none!important;border:0!important;color:#b00034!important}
+#winnerModal .winHeader #winnerModalTitle{padding:0!important}
+#winnerModal .modalCard .modalActions .primary:disabled{opacity:1!important;background:#e8edf3!important;border-color:#e8edf3!important;color:#5f7085!important;box-shadow:none!important}
+#winnerModal .winBody :is(details,table,td,th){min-width:0!important;white-space:normal!important}
+#winnerModal .winBody table{display:table!important;width:100%!important;max-width:100%!important}
