@@ -145,3 +145,28 @@ body.jp #pautaPanel .pautaBody:has(.jpRaffleDone:not(.jpGoldenFooter)) .jpDone:h
 body.jp #pautaPanel .studioMainColumn .pautaBody.emptyState > .emptyStudioBox{
   align-self:center!important;margin-inline:auto!important;max-width:100%!important;box-sizing:border-box;
 }
+
+/* Leitura no estúdio e seleção de prêmios do mesmo horário. */
+body.jp #pautaPanel .pautaBody > .titleBox > .title{
+ font-weight:850!important;min-height:0!important;height:auto!important;max-height:none!important;
+}
+body.jp #pautaPanel .pautaBody > .descBox > .desc{font-weight:500!important}
+#pautaPanel .pautaBody .jpHourTabs{
+ display:flex!important;align-self:center;justify-content:center;flex-wrap:wrap;
+ width:fit-content!important;max-width:100%;background:#f0f3f7;gap:3px;
+ padding:3px;border:1px solid #e1e7ef;border-radius:11px;margin:0 auto 12px!important
+}
+#pautaPanel .jpHourTabs button.jpSlot{
+ min-height:32px;padding:5px 11px;box-shadow:none;border:1px solid transparent;
+ border-radius:8px;gap:7px;font:600 12px/1.2 Arial;color:#55667b;letter-spacing:0
+}
+#pautaPanel .jpHourTabs button.jpSlot b{font-size:13px;font-variant-numeric:tabular-nums}
+#pautaPanel .jpHourTabs .jpSlotName{max-width:min(160px,34vw);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#pautaPanel .jpHourTabs button[aria-pressed=true]{background:#fff;color:#12243c;box-shadow:0 1px 3px #1a30451a;border-color:#dae2ec}
+#pautaPanel .jpHourTabs button[aria-pressed=true] b{color:#b60031}
+#pautaPanel .jpHourTabs .jpChecked svg{width:15px;height:15px;stroke-width:2.6}
+#pautaPanel .jpHourTabs button:focus-visible{outline:2px solid #385b83}
+@media(max-width:600px){
+ #pautaPanel .jpHourTabs button.jpSlot{padding:4px;gap:4px;font-size:11px}
+ #pautaPanel .jpHourTabs .jpSlotName{max-width:19vw}
+}

@@ -32,7 +32,9 @@
   const style=getComputedStyle(title),text=title.textContent.replace(/\s+/g,' ').trim();
   const room=title.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight)-3;
   if(!text||room<=0)return;
-  const base=Math.max(18,Math.min(64,parseFloat(title.style.fontSize)||34));
+  const description=panel.querySelector('.pautaBody > .descBox > .desc');
+  const bodySize=description?parseFloat(getComputedStyle(description).fontSize):20;
+  const base=Math.min(64,Math.max(32,bodySize*1.55,parseFloat(title.style.fontSize)||34));
   const key=[text,room,base,style.fontFamily,style.fontWeight,style.fontStyle,style.textTransform].join('|');
   if(key!==lastKey){
    Object.assign(measure.style,{fontFamily:style.fontFamily,fontWeight:style.fontWeight,fontStyle:style.fontStyle,textTransform:style.textTransform,letterSpacing:'-.03em'});
