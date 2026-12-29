@@ -4008,7 +4008,7 @@ body.programDragActive #view-programacao .programCard.programDropCardTarget{outl
 }
 </style>
 
-<link rel="stylesheet" href="assets/jp-dist-editor-v2.css?v=20261111b_PERSIST">
+<link rel="stylesheet" href="assets/jp-dist-editor-v2.css?v=20261229_tabs1">
 <script src="assets/jp-promo-expiry.js?v=JP_PILOT_FULL_20261115"></script>
 <style id="jp-golden-manual-style">.jpGoldenManualSlot .jpManualSlotTime{color:#9b7734!important}.jpGoldenManualSlot .jpManualDrop,.jpGoldenAdd{background:#faf6ed!important;color:#906b2c!important;border-color:#d8c196!important}.jpManualEntry.jpGoldenManualCard{background:#191c21!important;color:#fff!important;border-color:#c5a363!important}.jpGoldenManualCard strong{color:#fff!important}.jpGoldenManualCard small,.jpGoldenManualCard .icon{color:#e0bf7b!important}</style>
 <link rel="stylesheet" href="assets/identidade.css">
@@ -13555,7 +13555,7 @@ function eventVersionOpenForGroup(groupId){
   $('distDescription').value='';
   $('distStartDate').value=todayISO();$('distEndDate').value=todayISO();
   $('distEventMode').value='event';$('distEventMode').disabled=true;
-  eventVersionToggle();openDrawer('distDrawer');
+  eventVersionToggle();openDrawer('distDrawer');window.JPDistEditor?.showEvent?.();
 }
 function eventVersionAdd(){
   eventVersionCapture();
@@ -13926,7 +13926,7 @@ function stageDistributionReceiptFromInput(requireOrigin=true){
   }
   if(requireOrigin&&!norm($('distStockReceiveOrigin')?.value||'')){
     alert('INFORME A ORIGEM OU LOTE DAS NOVAS UNIDADES ANTES DE SALVAR.');
-    $('distStockReceiveOrigin')?.focus();
+    window.JPDistEditor?.showReceipt?.();
     return false;
   }
   masterInput.value=String(current+extra);
@@ -14017,6 +14017,7 @@ async function saveDistributionFromForm(generate=false){
       stockReceivingOrigin=norm($('distStockReceiveOrigin')?.value||'');
       if(!stockReceivingOrigin){
         alert('PARA AUMENTAR O ESTOQUE FISICO INFORME A ORIGEM OU LOTE DAS NOVAS UNIDADES.');
+        window.JPDistEditor?.showReceipt?.();
         return null;
       }
     }
@@ -15944,7 +15945,7 @@ window.addEventListener('focus',()=>{if(!firebaseConnected||!firebaseServerLoade
 <script src="assets/jp-passport-core.js?v=JP_TICKET_LEDGER_20261114"></script>
 <script src="assets/jp-passport-distribution-guard.js?v=JP_LINKS_20261113"></script>
 <script src="assets/jp-promo-passport-links.js?v=JP_LINKS_20261113"></script>
-<script src="assets/jp-dist-editor-v2.js?v=20261111b_PERSIST"></script>
+<script src="assets/jp-dist-editor-v2.js?v=20261229_tabs1"></script>
 
 <script src="assets/av60-atomic.js"></script>
 <script src="assets/av60-prize-master.js?v=02"></script>

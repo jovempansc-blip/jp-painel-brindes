@@ -68,3 +68,92 @@
 #distDrawer .distEditorRadioAction{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:6px!important}
 #distDrawer .distEditorRadioAction .btn{min-height:30px!important;border:1px solid #bbd8c8;background:#edf8f1;color:#167447;font-size:10px!important;font-weight:900}
 #distDrawer .distEditorRadioAction small{font-size:9px;color:#64748b;line-height:1.4;flex:1}
+
+/* Uma única ficha, com cabeçalho, indicadores e ações fora da área de rolagem. */
+#distDrawer.drawer .drawerCard{width:min(756px,96vw)!important;max-width:756px!important;max-height:94dvh!important;display:flex!important;flex-direction:column;overflow:hidden!important;border-radius:16px!important}
+#distDrawer.drawer .drawerHead{flex:none!important;min-height:48px!important;padding:7px 18px!important}
+#distDrawer.drawer .drawerBody,#distDrawer #distForm,#distDrawer #distEditorLayout {display:flex!important;flex-direction:column;min-height:0!important;overflow:hidden!important;padding:0!important;gap:0!important;margin:0!important}
+#distDrawer #distEditorLayout [hidden],#distDrawer #distForm .formActions [hidden],#distDrawer #distEditorLayout .distEventOnlyHide{display:none!important}
+#distDrawer #distEditorLayout .deNav{display:flex;gap:22px;padding:0 18px;border-bottom:1px solid #dfe5ec;flex-shrink:0}
+#distDrawer #distEditorLayout .deNav button,#distDrawer #distEditorLayout #deExpand{cursor:pointer;font:700 13px Arial;text-transform:none;color:#56667c;background:none;border:0;border-bottom:3px solid transparent;padding:0 2px;height:39px}
+#distDrawer #distEditorLayout .deNav button[aria-pressed=true]{color:#b40034;border-color:#b40034}
+#distDrawer #distEditorLayout .distEditorOverview{margin:13px 18px 0;display:block;padding:0;overflow:hidden;border-radius:10px;flex-shrink:0}
+#distDrawer #distEditorLayout .distEditorKpis{gap:1px;background:#dfe6ee;grid-template-columns:repeat(4,minmax(0,1fr))}
+#distDrawer #distEditorLayout .distEditorKpi{display:block;border:0;border-radius:0;padding:9px 11px}
+#distDrawer #distEditorLayout .distEditorKpi small{display:block;font-size:10px;margin-bottom:4px}
+#distDrawer #distEditorLayout .distEditorKpi b{font-size:20px;margin-right:5px}
+#distDrawer #distEditorLayout .distEditorKpi em{font-size:9px;text-transform:none}
+#distDrawer #distEditorLayout #dePages{min-height:0;overflow:auto;overscroll-behavior:contain;padding:15px 18px;scrollbar-width:thin}
+#distDrawer #distEditorLayout .dePanel{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#distDrawer #distEditorLayout .deFields{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:11px}
+#distDrawer #distEditorLayout .deFields>.field{grid-column:span 4}
+#distDrawer #distEditorLayout .deFields>.field:first-child{grid-column:span 6}
+#distDrawer #distEditorLayout .deFields>.field:is(:nth-child(2),:nth-child(3)){grid-column:span 3}
+#distDrawer #distEditorLayout .field{min-width:0;position:relative}
+#distDrawer #distEditorLayout .dePanel .field>label{font-size:10px!important;letter-spacing:.2px!important;margin:0!important}
+#distDrawer #distEditorLayout .dePanel .field :is(input,select).control{font-size:13px!important;height:35px!important;min-height:35px!important;padding:4px 8px!important}
+#distDrawer #distEditorLayout .deFields .distEditorInfo,#distDrawer #distEditorLayout #deStudio>.field .distEditorInfo{position:absolute;right:0;top:-4px;margin:0}
+#distDrawer #distEditorLayout .distEditorPrimary{border:0;border-top:1px solid #e0e6ed;border-radius:0;padding:11px 0 0}
+#distDrawer #distEditorLayout .distEditorSectionTitle{font-size:12px;letter-spacing:0;margin-bottom:7px}
+#distDrawer #distEditorLayout .distEditorPrimary .distEditorSectionBody{display:block}
+#distDrawer #distEditorLayout .distEditorPrimary .field>label{display:none}
+#distDrawer #distEditorLayout .destBox{border:none!important;padding:0!important;background:none!important;margin:0!important;display:block!important}
+#distDrawer #distEditorLayout .destList{display:grid!important;gap:0!important;margin:0!important}
+#distDrawer #distEditorLayout .destActions{display:flex!important;align-items:center;flex-wrap:wrap;flex-direction:row!important;gap:6px;margin:0!important;padding:0!important}
+#distDrawer #distEditorLayout .destActions :is(select,button){width:auto!important;min-width:0!important;height:31px!important;min-height:31px!important;padding:4px 7px!important;font-size:11px!important}
+#distDrawer #distEditorLayout :is(.deCols,.destRow){display:grid!important;grid-template-columns:minmax(0,1.65fr) minmax(68px,.8fr) minmax(100px,1fr) minmax(90px,1fr) 30px!important;align-items:center!important;gap:9px!important;border:1px solid #dfe6ed!important;border-radius:0!important;padding:6px 10px!important;margin:0!important}
+#distDrawer #distEditorLayout .deCols{background:#f3f6fa;border-radius:9px 9px 0 0!important;font-size:10px;font-weight:800;color:#586a80}
+#distDrawer #distEditorLayout .deCols span:not(:first-child){text-align:center}
+#distDrawer #distEditorLayout .destRow{border-top:none!important;background:white!important;box-shadow:none!important}
+#distDrawer #distEditorLayout .destRow:last-child{border-radius:0 0 9px 9px!important}
+#distDrawer #distEditorLayout .destRow :is(.destQty,.destUnit,.destConsumption,.destReserveNote,.destName,.destRemove){width:100%!important;min-width:0!important;grid-column:auto!important;grid-row:1!important;font-size:12px!important;margin:0!important}
+#distDrawer #distEditorLayout .destRow :is(input,select){height:31px!important;min-height:31px!important;padding:3px 6px!important}
+#distDrawer #distEditorLayout .destRow .destConsumption{text-align:center;justify-content:center}
+#distDrawer #distEditorLayout .destRow.isReserve .destReserveNote{grid-row:2!important;grid-column:1/-1!important}
+#distDrawer #distEditorLayout .distEditorRadioAction{padding-top:10px!important;justify-content:space-between}
+#distDrawer #distEditorLayout .distEditorRadioAction small{display:none}
+#distDrawer #distEditorLayout .distEditorRadioAction .btn,#distDrawer #distEditorLayout #deExpand{font-size:12px!important;text-transform:none;border:0!important;background:none!important;color:#b40034!important;padding:0!important;height:28px;min-height:28px!important}
+#distDrawer #distEditorLayout #deStudio textarea.control{height:90px!important;min-height:70px!important;font-size:14px!important;resize:vertical}
+#distDrawer #distEditorLayout .dePreviewHead{display:flex;align-items:center;justify-content:space-between;font-size:13px}
+#distDrawer .deSample{background:#f6f8fb;text-align:center;padding:20px 12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;border-radius:10px}
+#distDrawer .deSample div{margin-top:9px}
+#distDrawer #deFull{width:min(1150px,94vw);max-height:90dvh;border:0;border-radius:16px;padding:18px}
+#distDrawer #deFull::backdrop{background:#12223699}
+#distDrawer #deFull button{display:block;margin:0 0 12px auto;border:none;color:#ab0034;background:none;font:bold 13px Arial;cursor:pointer}
+#distDrawer #deFull .deSample{padding:6vh 4vw}
+#distDrawer #distEditorLayout #deStockHint{font-size:12px;color:#51637c;margin:0;text-transform:none}
+#distDrawer #distEditorLayout.deEvent :is(.distEditorPrimary,.distEditorOverview,#distSchedulingDetails){display:none!important}
+#distDrawer #distForm .formActions{flex-shrink:0!important;padding:10px 16px!important;gap:7px!important;margin:0!important;position:static!important}
+#distDrawer #distForm .distEditorSaveStatus{flex:1 1 145px;font-size:10px}
+#distDrawer #distForm .formActions .btn{padding:6px 10px!important;font-size:11px!important;min-height:35px!important}
+@media(max-width:640px){
+ #distDrawer #distEditorLayout .deNav{gap:12px;padding:0 10px}
+ #distDrawer #distEditorLayout .deNav button{font-size:12px}
+ #distDrawer #distEditorLayout #dePages{padding:12px 10px}
+ #distDrawer #distEditorLayout .distEditorOverview{margin:8px 10px 0}
+ #distDrawer #distEditorLayout .distEditorKpi{padding:6px}
+ #distDrawer #distEditorLayout .distEditorKpi b{font-size:16px}
+ #distDrawer #distEditorLayout .distEditorKpi small{font-size:9px}
+ #distDrawer #distEditorLayout .distEditorKpi em{display:none}
+ #distDrawer #distEditorLayout .deFields>.field:nth-child(n){grid-column:span 6}
+ #distDrawer #distEditorLayout .deFields>.field:first-child,#distDrawer #distEditorLayout .deFields>.field:last-child{grid-column:1/-1}
+ #distDrawer #distEditorLayout :is(.deCols,.destRow){grid-template-columns:minmax(0,1fr) 45px 82px 50px 22px!important;gap:3px!important;padding:6px 3px!important}
+ #distDrawer #distEditorLayout .destRow :is(.destName,.destUnit,.destConsumption){font-size:10px!important;padding:2px!important;overflow-wrap:anywhere;white-space:normal!important}
+ #distDrawer #distEditorLayout .deCols{font-size:9px}
+ #distDrawer #distEditorLayout .distEditorSectionTitle{flex-wrap:wrap}
+ #distDrawer #distEditorLayout .textStyleEditor{grid-template-columns:minmax(0,1fr) 62px 42px!important}
+ #distDrawer #distForm .formActions{padding:7px!important;gap:4px!important}
+ #distDrawer #distForm .distEditorSaveStatus{flex-basis:100%;max-height:40px;overflow:auto}
+ #distDrawer #distForm .formActions .btn{font-size:10px!important;padding:5px!important;min-width:0!important}
+}
+#distDrawer #distEditorLayout #deStudio>*{grid-column:1/-1!important;min-width:0}
+#distDrawer #distEditorLayout #distMetricsDetails .distEditorSectionBody>*{grid-column:1/-1!important}
+#distDrawer #distEditorLayout #distReceivingDetails .distEditorSectionBody>#distMasterStockField{grid-column:span 2}
+#distDrawer #distEditorLayout #distEditorAllocateRadio{box-shadow:none!important}
+#distDrawer #distEditorLayout #deStudio .textStyleEditor label{min-width:0}
+#distDrawer #distEditorLayout #deStudio .textStyleEditor :is(input,select){width:100%;min-width:0}
+#distDrawer #distEditorLayout #distStockReceiveField .distEditorInfo,#distDrawer #distEditorLayout #distStockAdjustmentField .distEditorInfo,#distDrawer #distEditorLayout #distMasterStockField .distEditorInfo,#distDrawer #distEditorLayout .distEventModeField .distEditorInfo{position:absolute;top:-3px;right:0;margin:0}
+#distDrawer #distEditorLayout #deSettings label{padding-right:22px}
+#distDrawer #distEditorLayout #deSettings .field label.miniField{padding-right:0}
+#distDrawer #distEditorLayout .deFields label{padding-right:20px}
+#distDrawer #distEditorLayout #distDestSummary{overflow-wrap:anywhere}

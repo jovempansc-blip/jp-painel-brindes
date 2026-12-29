@@ -52,6 +52,105 @@
     dest.append(field);
     return field;
   }
+  function activate(id){
+    const layout=byId('distEditorLayout');
+    for(const panel of layout.querySelectorAll('.dePanel'))panel.hidden=panel.id!==id;
+    for(const tab of layout.querySelectorAll('[data-panel]'))tab.setAttribute('aria-pressed',String(tab.dataset.panel===id));
+    byId('dePages').scrollTop=0;
+    if(id==='deStudio')preview();
+  }
+  function preview(){
+    for(const [prefix,type,out] of [['distTitle','title','deTitle'],['distDesc','desc','deDesc']]){
+      const style=promoStyleFromForm(prefix,type);
+      const node=byId(out);
+      node.textContent=jpDistReadingText(type==='title'?byId('distTitle').value||byId('distPrize').value||'Título para o locutor':byId('distDescription').value||'Descrição para leitura');
+      Object.assign(node.style,{fontFamily:style.font+', sans-serif',color:style.color,fontSize:style.size+'px'});
+    }
+  }
+  function setupTabs(form,shell,overview,distribution,identity,appearance,metrics){
+    const nav=document.createElement('nav');
+    nav.className='deNav';
+    nav.setAttribute('aria-label','Seções da distribuição');
+    const pages=document.createElement('div');
+    pages.id='dePages';
+    shell.prepend(nav);
+    shell.append(pages);
+    for(const [id,title] of [['deBasic','Prêmio e canais'],['deStudio','Locutor'],['deSettings','Ajustes']]){
+      const panel=document.createElement('section');
+      panel.id=id;
+      panel.className='dePanel';
+      panel.setAttribute('aria-label',title);
+      const tab=document.createElement('button');
+      tab.type='button';
+      tab.textContent=title;
+      tab.dataset.panel=id;
+      tab.setAttribute('aria-controls',id);
+      tab.onclick=()=>activate(id);
+      nav.append(tab);
+      pages.append(panel);
+    }
+    const basic=byId('deBasic'),studio=byId('deStudio'),settings=byId('deSettings');
+    basic.append(identity);
+    identity.className='deFields';
+    byId('distIdentityDetails').remove();
+    for(const id of ['distPrize','distStartDate','distEndDate','distPrizeType','distTicketDefaultUnit','distTotal'])move(id,identity);
+    move('distTitle',studio).querySelector('label').textContent='Título para o locutor';
+    move('distDescription',studio).querySelector('label').textContent='Descrição para leitura';
+    studio.insertAdjacentHTML('beforeend','<div class="dePreviewHead"><b>Prévia de leitura</b><button type="button" id="deExpand">Ampliar prévia ↗</button></div><div class="deSample" id="deSample"><strong id="deTitle"></strong><div id="deDesc"></div></div>');
+    studio.append(appearance.parentElement);
+    const dialog=document.createElement('dialog');
+    dialog.id='deFull';
+    dialog.setAttribute('aria-label','Prévia ampliada do locutor');
+    dialog.innerHTML='<button type="button">Fechar prévia</button><div class="deSample"></div>';
+    dialog.querySelector('button').onclick=()=>dialog.close();
+    dialog.addEventListener('keydown',e=>e.stopPropagation());
+    byId('distDrawer').append(dialog);
+    byId('deExpand').onclick=()=>{
+      preview();
+      const content=byId('deSample').cloneNode(true);
+      content.removeAttribute('id');
+      content.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
+      dialog.querySelector('.deSample').replaceWith(content);
+      dialog.showModal();
+    };
+    basic.append(distribution.parentElement);
+    const box=byId('distDestList').closest('.destBox');
+    const head=basic.querySelector('.distEditorSectionTitle');
+    head.querySelector('small').remove();
+    head.append(box.querySelector('.destActions'));
+    byId('distDestSelect').setAttribute('aria-label','Canal a adicionar');
+    byId('distDestList').insertAdjacentHTML('beforebegin','<div class="deCols"><span>Canal</span><span>Qtd.</span><span>Entrega</span><span>Consumo</span><span></span></div>');
+    move('distPairsPreview',metrics);
+    metrics.append(byId('distDestSummary'));
+    const stock=byId('distReceivingDetails');
+    stock.querySelector('.distEditorSectionBody').append(byId('distStockHistoryField'));
+    shell.querySelector('.distEditorHistory').remove();
+    settings.append(byId('distSchedulingDetails'),byId('distEventDetails'),stock,byId('distMetricsDetails'));
+    stock.insertAdjacentHTML('afterend','<p id="deStockHint">Recebimentos e histórico de estoque ficam disponíveis após o primeiro cadastro.</p>');
+    const top=overview.querySelector('.distEditorTop');
+    top.firstElementChild.hidden=true;
+    const receive=top.querySelector('button');
+    receive.textContent='+ Receber estoque';
+    receive.addEventListener('click',()=>activate('deSettings'));
+    basic.querySelector('.distEditorRadioAction').append(receive);
+    top.hidden=true;
+    byId('distEditorPhysical').nextElementSibling.textContent='unid.';
+    byId('distEditorAssigned').previousElementSibling.textContent='Distribuído';
+    byId('distEditorFree').previousElementSibling.textContent='Saldo livre';
+    byId('distEditorAssigned').nextElementSibling.textContent='unid.';
+    byId('distEditorAllocateRadio').textContent='Destinar saldo ao rádio →';
+    byId('generateDistRadioBtn').textContent='Distribuição inteligente';
+    form.addEventListener('invalid',e=>{
+      const panel=e.target.closest('.dePanel');
+      if(!panel||form.querySelector(':invalid')!==e.target)return;
+      activate(panel.id);
+      const detail=e.target.closest('details');
+      if(detail)detail.open=true;
+    },true);
+    byId('addDistDestBtn').addEventListener('click',()=>queueMicrotask(refresh));
+    new MutationObserver(refresh).observe(byId('distDestList'),{childList:true});
+    activate('deBasic');
+  }
   function install(){
     if(installed)return true;
     const form=byId("distForm");
@@ -97,7 +196,7 @@
     ["distTotal","distMasterStockField","distStockReceiveField","distStockAdjustmentField"].forEach(id=>move(id,receiving));
     ["distStartDate","distEndDate","distPrize","distTitle","distDescription"].forEach(id=>move(id,identity));
     ["distTitle","distDescription"].forEach(id=>{
-      const field=byId(id)?.closest(".field");
+      const field=shell.querySelector("#"+id)?.closest(".field");
       const editor=field?.querySelector(".textStyleEditor");
       if(editor){
         const wrapper=document.createElement("div");
@@ -131,6 +230,7 @@
     });
     form.insertBefore(shell,original);
     original.remove();
+    setupTabs(form,shell,overview,distribution,identity,appearance,metrics);
     const footer=form.querySelector(".formActions");
     if(footer){
       const text=document.createElement("div");
@@ -212,8 +312,9 @@
   function configure(distribution){
     if(!install())return;
     const existing=!!distribution?.id;
-    byId("distIdentityDetails").open=!existing;
-    byId("distReceivingDetails").open=!existing;
+    activate("deBasic");
+    byId('distTotalHint').textContent=existing?'Cota do mês. Para receber mais unidades, use Receber estoque ou abra Ajustes.':'Informe a quantidade física total do prêmio.';
+    byId("distReceivingDetails").open=false;
     byId("distSchedulingDetails").open=false;
     byId("distAppearanceDetails").open=false;
     byId("distEventDetails").open=!!distribution?.eventGroupId;
@@ -223,6 +324,15 @@
   }
   function refresh(){
     if(!installed)return;
+    const editing=!!byId('distId').value;
+    byId('distTotalLabel').textContent=editing?'Cota do mês (unidades)':'Quantidade física';
+    byId('distReceivingDetails').hidden=!editing;
+    byId('deStockHint').hidden=editing;
+    byId('deBasic').querySelector('[data-editor-section]').hidden=!editing;
+    const eventMode=byId('distEventMode').value==='event';
+    byId('distEditorLayout').classList.toggle('deEvent',eventMode);
+    byId('distEventDetails').querySelector('summary').textContent=eventMode?'Evento com datas independentes · ativo':'Evento com datas independentes';
+    if(!byId('deStudio').hidden)preview();
     const prize=(byId("distPrize")?.value||"").trim()||"NOVO PRÊMIO";
     byId("distEditorPrizeHeading").textContent=prize;
     const from=byId("distStartDate")?.value||"";
@@ -230,7 +340,10 @@
     byId("distEditorPeriod").textContent=from+" → "+to;
     const current=distributionById(byId("distId")?.value||"");
     let quota=Number(byId("distTotal")?.value)||0;
-    let physical=current?Number(byId("distMasterTotal")?.value):quota;
+    const masterId=byId('distMasterPrizeId').value;
+    const master=masterId?state.prizeMasters?.[masterId]:null;
+    let physical=current?Number(byId("distMasterTotal")?.value):Number(master?.stockTotal??quota);
+    if(master&&!current)byId('distTotalLabel').textContent='Cota do mês (unidades)';
     let valid=true;
     if(current){
       try{
@@ -259,9 +372,22 @@
     byId("distEditorQuota").textContent=String(quota);
     byId("distEditorAssigned").textContent=String(assigned);
     byId("distEditorFree").textContent=String(free);
+    const pairs=byId('distTicketDefaultUnit').value==='pair';
+    byId('distEditorFreeBox').querySelector('em').textContent=pairs&&free>=0&&valid?
+      'unid. · '+Math.floor(free/2)+(Math.floor(free/2)===1?' par':' pares')+(free%2?' + 1':''):'unidades';
     byId("distEditorFreeBox").classList.toggle("bad",free<0||!valid);
   }
-  window.JPDistEditor={install,configure,refresh,status};
+  function showEvent(){
+    activate('deSettings');
+    byId('distEventDetails').open=true;
+    refresh();
+  }
+  function showReceipt(){
+    activate('deSettings');
+    byId('distReceivingDetails').open=true;
+    byId('distStockReceiveOrigin').focus();
+  }
+  window.JPDistEditor={install,configure,refresh,status,showReceipt,showEvent};
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",install,{once:true});
   else install();
 })();
