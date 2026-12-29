@@ -2315,6 +2315,7 @@ tbody tr:focus-within td{background:#fff8fa}
 <link rel="stylesheet" href="assets/identidade.css">
 <link rel="stylesheet" href="assets/paineis.css">
 <link rel="stylesheet" href="assets/estudio-leitura.css?v=29a">
+<script src="assets/sorteio-antecipado.js?v=1"></script>
 <script src="assets/pauta-dinamica.js?v=29a"></script>
 <link rel="stylesheet" href="assets/ganhador-compacto.css?v=1">
 </head>
@@ -3272,12 +3273,12 @@ function addPromoWinnerField(value=''){
   const last=list.querySelector('.resultWinnerLine:last-child input');
   if(last) last.focus();
 }
-async function commitNewsOutcomeAtomicV56({collection,recordId,patch,occurrenceKey=''}){
+async function commitNewsOutcomeAtomicV56({expectedDraw,drawDate,collection,recordId,patch,occurrenceKey=''}){
   await ensureStudioFirebaseOnline();
   const operator=newsOperatorIdentity(true);
   const now=new Date();
   const activeItem=currentDisplayItem||virtualCurrentItem();
-  const monthKey=newsMonthKey(patch?.resultDate||activeItem?.date||todayISO());
+  const monthKey=expectedDraw?studioRecordMonths(collection,recordId,drawDate)[0]||newsMonthKey(drawDate):newsMonthKey(patch?.resultDate||activeItem?.date||todayISO());
   let duplicate=false,missing=false,changed=false;
   const result=await studioRetry(async()=>{
     duplicate=false;missing=false;changed=false;
@@ -3286,7 +3287,8 @@ async function commitNewsOutcomeAtomicV56({collection,recordId,patch,occurrenceK
       const index=rows.findIndex(row=>row?.id===recordId);
       if(index<0){missing=true;return;}
       const row=rows[index];
-      if(collection==='items'&&upper(row.status)==='REALIZADO'&&upper(row.winnerName||''))duplicate=true;
+      if(expectedDraw&&drawSignature(row)!==expectedDraw)throw Object.assign(new Error('O PRÊMIO OU RESULTADO MUDOU. REABRA A PROGRAMAÇÃO.'),{retryable:false});
+      if(!expectedDraw&&collection==='items'&&upper(row.status)==='REALIZADO'&&upper(row.winnerName||''))duplicate=true;
       if(collection==='promos'&&occurrenceKey&&Array.isArray(row.resultWinnersByHour?.[occurrenceKey])&&row.resultWinnersByHour[occurrenceKey].length)duplicate=true;
       if(duplicate)return rows;
       rows[index]={...row,...JSON.parse(JSON.stringify(patch)),updatedAt:now.toISOString(),updatedBy:operator.name,operatorSector:operator.sector};
@@ -3655,19 +3657,26 @@ function removeWinnerInput(index){
   renderWinnerInputs(values);
 }
 function openWinnerModal(){
+  if(studioConsultOtherDate()&&!futureDraw(currentItemRecord()))return;
   const item=currentItemRecord();
   if(!item) return;
   renderWinnerInputs(existingWinnerNames(item));
-  $('winnerModal').classList.add('show');
+  $('winnerModalTitle').textContent=existingWinnerNames(item).length?'Corrigir ganhador':'Indicar ganhador';bindFutureDraw(item);$('winnerModal').classList.add('show');
   setTimeout(()=>document.querySelector('.winnerNameField')?.focus(),30);
 }
 function closeWinnerModal(){
   $('winnerModal').classList.remove('show');
 }
 async function saveWinner(){
-  if(studioConsultOtherDate()){alert('CONSULTA DE OUTRA DATA: EDIÇÕES E CONFIRMAÇÕES ESTÃO BLOQUEADAS. VOLTE PARA HOJE PARA OPERAR.');return;}
+  if(!drawReady())return;
+  const expectedDraw=futureDraft;
   const button=$('saveWinnerBtn');if(button?.dataset.busy==='1')return;const item=currentItemRecord();if(!item)return;const names=Array.from(document.querySelectorAll('.winnerNameField')).map(input=>upper(input.value)).filter(Boolean);if(!names.length){document.querySelector('.winnerNameField')?.focus();return;}const max=winnerCapacity(item);if(names.length>max){alert(`ESTE HORÁRIO PERMITE NO MÁXIMO ${max} GANHADOR(ES).`);return;}
-  if(button){button.dataset.busy='1';button.disabled=true;button.textContent='SALVANDO...';}const now=new Date();try{await commitNewsOutcomeAtomic({collection:'items',recordId:item.id,patch:{winnerNames:names,winnerName:names.join(', '),winnerCapacity:max,status:'REALIZADO',resultAt:now.toISOString(),resultAtLabel:now.toLocaleString('pt-BR')}});closeWinnerModal();render();}catch(error){console.error(error);alert(`NÃO FOI POSSÍVEL SALVAR OS GANHADORES.\n\n${error.message||'VERIFIQUE O FIREBASE.'}`);}finally{if(button){button.dataset.busy='0';button.disabled=false;button.textContent='SALVAR GANHADOR(ES)';}}
+  if(expectedDraw){
+    if(new Set(names).size!==names.length){alert('NOME REPETIDO NESTE SORTEIO.');return;}
+    const history=studioPublishedPrizeItems().filter(i=>i.id!==item.id && i.station===STUDIO_STATION && i.date && !['CANCELADO','CANCELADA'].includes(upper(i.status)) && existingWinnerNames(i).some(n=>names.includes(n))).sort((a,b)=>b.date.localeCompare(a.date));
+    if(history.length && !confirm('GANHADOR JÁ REGISTRADO NA GRADE NEWS EM '+formatBR(history[0].date)+' · '+(history[0].title||history[0].prize||'PRÊMIO')+'. CONFIRMAR O SORTEIO ANTECIPADO?'))return;
+  }
+  if(button){button.dataset.busy='1';button.disabled=true;button.textContent='SALVANDO...';}const now=new Date();try{await commitNewsOutcomeAtomic({collection:'items',recordId:item.id,expectedDraw,drawDate:item.date,patch:{winnerNames:names,winnerName:names.join(', '),winnerCapacity:max,status:'REALIZADO',resultAt:now.toISOString(),resultAtLabel:now.toLocaleString('pt-BR'),...drawPatch(item,now)}});closeWinnerModal();render();}catch(error){console.error(error);alert(`NÃO FOI POSSÍVEL SALVAR OS GANHADORES.\n\n${error.message||'VERIFIQUE O FIREBASE.'}`);}finally{if(button){button.dataset.busy='0';button.disabled=false;button.textContent='SALVAR GANHADOR(ES)';}}
 }
 // AV58.1.19: vários prêmios na mesma hora; seleção individual preserva o ID e o histórico.
 let studioSelectedPrizeId='';
@@ -3793,7 +3802,7 @@ function render(){
       <div class="emptyStudioBox"><strong>SEM PAUTA PARA ESTE HORÁRIO</strong><span>NENHUM PRÊMIO, PROMOÇÃO OU MERCHAN CADASTRADO PARA ${manual?'ESTA DATA E HORÁRIO':'AGORA'}.</span></div>
     ` : `
       <div class="titleBox"><h1 class="title" style="${inlineTextStyle(itemTitleStyle(item),'title')}">${esc(itemTitle(item))}</h1></div>
-      <div class="descBox"><p class="desc" style="${inlineTextStyle(itemDescStyle(item),'desc')}">${esc(itemDesc(item))}</p></div>
+      ${futureLabel(item)}<div class="descBox"><p class="desc" style="${inlineTextStyle(itemDescStyle(item),'desc')}">${esc(itemDesc(item))}</p></div>
       ${winnerBlock}
       <div class="pautaActions"><button class="winnerBtn" id="markWinnerBtn" type="button" aria-label="${item.winnerName ? 'EDITAR GANHADOR' : 'INDICAR GANHADOR'}" title="${item.winnerName ? 'EDITAR GANHADOR' : 'INDICAR GANHADOR'}"><span class="trophy">🏆</span></button></div>
     `;
@@ -3822,9 +3831,10 @@ function render(){
     <div class="pautaBody ${isVirtual&&!promo?'emptyState':''}">${studioMultiPrizeMarkup(rows,item)}${promoBody}</div>
     ${buildPromoFooter(item)}</div>${buildStudioReadCenter(item)}</div>`;
   JPStudioLayout.install(item,promo);
+  if(futureDraw(item)&&!promo){const tag=document.querySelector('#pautaPanel .studioInspectReadOnly');if(tag)tag.remove();const meta=document.querySelector('#pautaPanel .jpMeta b');if(meta)meta.textContent='Data futura';}
   $('prevItem').addEventListener('click',()=>{selectedPromoId=null;step(-1);});
   $('nextItem').addEventListener('click',()=>{selectedPromoId=null;step(1);});
-  if(studioConsultOtherDate()) ['markWinnerBtn','confirmPromoReadInline','savePromoResultInline'].forEach(id=>{const button=$(id);if(button){button.disabled=true;button.dataset.studioConsultDisabled='1';button.title='CONSULTA DE OUTRA DATA · SOMENTE LEITURA';}});
+  if(studioConsultOtherDate()) [...(futureDraw(item)&&!promo?[]:['markWinnerBtn']),'confirmPromoReadInline','savePromoResultInline'].forEach(id=>{const button=$(id);if(button){button.disabled=true;button.dataset.studioConsultDisabled='1';button.title='CONSULTA DE OUTRA DATA · SOMENTE LEITURA';}});
   const winnerBtn=$('markWinnerBtn'); if(winnerBtn) winnerBtn.onclick=openWinnerModal;
   const cancelPromo=$('cancelPromoReadInline'); if(cancelPromo) cancelPromo.addEventListener('click',closePromoReadModal);
   const confirmPromo=$('confirmPromoReadInline'); if(confirmPromo) confirmPromo.onclick=confirmPromoRead;

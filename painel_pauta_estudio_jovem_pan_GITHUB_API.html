@@ -2788,6 +2788,7 @@ body{background-image:linear-gradient(rgba(244,246,248,.77),rgba(244,246,248,.77
 <link rel="stylesheet" href="assets/identidade.css">
 <link rel="stylesheet" href="assets/paineis.css">
 <link rel="stylesheet" href="assets/estudio-leitura.css?v=29a">
+<script src="assets/sorteio-antecipado.js?v=1"></script>
 <script src="assets/pauta-dinamica.js?v=29a"></script>
 <link rel="stylesheet" href="assets/leituras-horario.css?v=01">
 <script src="assets/leituras-horario.js?v=01"></script>
@@ -3476,6 +3477,17 @@ function winnerEvaluateAgainst(records,name,prize,asOf=todayISO(),blocks=winnerB
     title='ATENÇÃO — ESTA SERÁ A 3ª PREMIAÇÃO';
     reason='A CONFIRMAÇÃO INICIARÁ O BLOQUEIO DE 8 MESES.';
   }
+  if(status!=='BLOQUEADO' && asOf>=todayISO()){
+    // Ao lançar fora de ordem, respeitar também os resultados futuros já confirmados.
+    const later=records.filter(r=>r.date>asOf && (r.personKey||winnerPersonKey(r.name))===personKey).sort((a,b)=>a.date.localeCompare(b.date));
+    const simulated=[...history,{date:asOf}];
+    for(const r of later){
+      if((prizeKey && winnerResolvedPrizeKey(r)===prizeKey)||winnerCycleInfo(simulated,r.date).blocked){
+        status='BLOQUEADO';title='SORTEIO ANTECIPADO EM CONFLITO';reason='HÁ UMA PREMIAÇÃO CONFIRMADA PARA '+formatBR(r.date)+'.';break;
+      }
+      simulated.push(r);
+    }
+  }
   return {name:upper(name),personKey,history,total:history.length,cycleCount:cycle.cycleCount,blockedUntil:cycle.blockedUntil,blockKind:cycle.blockKind,samePrize,manualBlocked:!!manualBlock,manualBlock,status,title,reason,allowed:status!=='BLOQUEADO'};
 }
 function winnerContextForItem(item){
@@ -3663,7 +3675,7 @@ function validateAllWinnerInputs(){
     const rejected=winnerSimilarityRejected(field,name);
     const suggestions=winnerSuggestionsForField(field,name);
     let result=winnerEvaluateAgainst(availableHistory,name,context.prize,context.date);
-    if(!result.total&&suggestions.length) result={...result,status:'PENDENTE',title:'POSSÍVEL CADASTRO EXISTENTE',reason:'CONFIRME SE É A MESMA PESSOA OU SE SÃO PESSOAS DIFERENTES.',allowed:false};
+    if(result.allowed&&!result.total&&suggestions.length) result={...result,status:'PENDENTE',title:'POSSÍVEL CADASTRO EXISTENTE',reason:'CONFIRME SE É A MESMA PESSOA OU SE SÃO PESSOAS DIFERENTES.',allowed:false};
     else if(!result.total&&rejected.size) result={...result,similarityDifferent:true,reason:`${result.reason} REVISÃO DE NOME CONCLUÍDA.`};
     if((counts.get(result.personKey)||0)>1) result={...result,status:'BLOQUEADO',title:'NOME REPETIDO NESTE SORTEIO',reason:'CADA PESSOA DEVE APARECER APENAS UMA VEZ.',allowed:false};
     if(!winnerBankReady) result={...result,status:'BLOQUEADO',title:'CONSULTA INDISPONÍVEL',reason:'AGUARDE A CONEXÃO COM O FIREBASE ANTES DE CONFIRMAR.',allowed:false};
@@ -5105,7 +5117,7 @@ async function removeStudioWinnerRecords(recordKeys){
   if(!winnerBankRef||!recordKeys?.length) return;
   await Promise.allSettled(recordKeys.map(key=>winnerBankRef.child('records').child(key).remove()));
 }
-async function commitStudioOutcomeAtomicV56({collection,recordId,patch,names,context,occurrenceKey=''}){
+async function commitStudioOutcomeAtomicV56({expectedDraw,collection,recordId,patch,names,context,occurrenceKey=''}){
   let operationId='';
   let lockOperationId='';
   let acquiredLocks=[];
@@ -5165,6 +5177,7 @@ async function commitStudioOutcomeAtomicV56({collection,recordId,patch,names,con
         if(index<0) return;
         targetFound=true;
         const row=rows[index];
+        if(expectedDraw && drawSignature(row)!==expectedDraw){stateConflict='O PRÊMIO OU RESULTADO MUDOU. REABRA A PROGRAMAÇÃO.';return;}
         let previousNames=[];
         if(collection==='items') previousNames=String(row.winnerName||'').split(',').map(upper).filter(Boolean);
         if(collection==='promos'&&occurrenceKey) previousNames=normalizeWinnerList(row.resultWinnersByHour?.[occurrenceKey]||[]).map(w=>w.name);
@@ -5605,7 +5618,8 @@ function removeWinnerInput(index){
 function studioWinnerMoveCandidates(item){return studioPublishedPrizeItems().filter(row=>row&&row.id!==item?.id&&row.date===item?.date&&row.sourceType!=='promo-result'&&!upper(row.winnerName||'')&&!(Array.isArray(row.winnerNames)&&row.winnerNames.length)).sort((a,b)=>minutesOf(a.slot)-minutesOf(b.slot)||upper(a.title||'').localeCompare(upper(b.title||'')));}
 function fillWinnerMoveTargets(item){const select=$('winnerMoveTargetSelect');if(!select)return;const rows=studioWinnerMoveCandidates(item);select.innerHTML=rows.length?rows.map(row=>`<option value="${esc(row.id)}">${esc(jpStudioGolden(row)?'GOLDEN BREAK '+row.goldenBreakTime:formatStudioTime(row.slot))} · ${esc(upper(row.title||row.prize||'PRÊMIO'))}</option>`).join(''):'<option value="">NENHUM OUTRO PRÊMIO DISPONÍVEL NESTE DIA</option>';$('confirmMoveWinnerBtn').disabled=!rows.length;}
 function openWinnerModal(){
-  const item=currentItemRecord();if(!item)return;initWinnerBank(true);const existing=existingWinnerNames(item),editing=existing.length>0;renderWinnerInputs(existing);$('winnerModalTitle').textContent=editing?'Corrigir ganhador':'Indicar ganhador';$('winnerCorrectionTools').hidden=!editing;$('winnerMovePanel').hidden=true;fillWinnerMoveTargets(item);$('saveWinnerBtn').textContent=editing?'Salvar correção':'Salvar ganhador';$('winnerModal').classList.add('show');setTimeout(()=>document.querySelector('.winnerNameField')?.focus(),30);
+  if(studioConsultOtherDate()&&!futureDraw(currentItemRecord()))return;
+  const item=currentItemRecord();if(!item)return;initWinnerBank(true);const existing=existingWinnerNames(item),editing=existing.length>0;renderWinnerInputs(existing);$('winnerModalTitle').textContent=editing?'Corrigir ganhador':'Indicar ganhador';$('winnerCorrectionTools').hidden=!editing||futureDraw(item);$('winnerMovePanel').hidden=true;fillWinnerMoveTargets(item);$('saveWinnerBtn').textContent=editing?'Salvar correção':'Salvar ganhador';bindFutureDraw(item);$('winnerModal').classList.add('show');setTimeout(()=>document.querySelector('.winnerNameField')?.focus(),30);
 }
 function closeWinnerModal(){$('winnerModal').classList.remove('show');winnerInputChecks=[];$('winnerMovePanel').hidden=true;}
 
@@ -5662,7 +5676,8 @@ async function moveCurrentWinnerOutcome(){
 }
 
 async function saveWinner(){
-  if(studioConsultOtherDate()){alert('CONSULTA DE OUTRA DATA: EDIÇÕES E CONFIRMAÇÕES ESTÃO BLOQUEADAS. VOLTE PARA HOJE PARA OPERAR.');return;}
+  if(!drawReady())return;
+  const expectedDraw=futureDraft;
   const button=$('saveWinnerBtn'); if(button?.dataset.busy==='1') return;
   const item=currentItemRecord(); if(!item) return;
   const fields=Array.from(document.querySelectorAll('.winnerNameField')), names=fields.map(input=>upper(input.value));
@@ -5676,7 +5691,7 @@ async function saveWinner(){
   closeWinnerModal();
   try{
     const context=winnerContextForItem(item), now=new Date();
-    const patch={winnerNames:names,winnerName:names.join(', '),winnerCapacity:max,status:'REALIZADO',resultAt:now.toISOString(),resultAtLabel:now.toLocaleString('pt-BR')};
+    const patch={winnerNames:names,winnerName:names.join(', '),winnerCapacity:max,status:'REALIZADO',resultAt:now.toISOString(),resultAtLabel:now.toLocaleString('pt-BR'),...drawPatch(item,now)};
     // AV58.1.37: registra a unidade física ORIGINAL do sorteio, para que
     // alterações posteriores de PAR/INDIVIDUAL não convertam sobras automaticamente.
     const awardMonth=String(item.date||'').slice(0,7);
@@ -5688,7 +5703,7 @@ async function saveWinner(){
       patch.returnUnitsPerWinner=Number(item.returnUnitsPerWinner)||originalSize;
       patch.stockUnits=Number(item.stockUnits)||Math.max(1,Number(item.qty)||1)*patch.returnUnitsPerWinner;
     }
-    await commitStudioOutcomeAtomic({collection:'items',recordId:item.id,patch,names,context});
+    await commitStudioOutcomeAtomic({collection:'items',recordId:item.id,patch,names,context,expectedDraw});
     if(jpStudioGolden(item))jpGoldenClose();
     render();
   }catch(error){
@@ -5698,7 +5713,7 @@ async function saveWinner(){
     // Em erro real, reabre com os nomes digitados para o operador não perder o trabalho.
     openWinnerModal();
     renderWinnerInputs(names);
-    $('winnerModalTitle').textContent=wasEditing?'Corrigir ganhador':'Indicar ganhador';
+    if(!expectedDraw)$('winnerModalTitle').textContent=wasEditing?'Corrigir ganhador':'Indicar ganhador';
     setTimeout(()=>document.querySelector('.winnerNameField')?.focus(),30);
   }finally{
     button.dataset.busy='0';
@@ -5911,8 +5926,8 @@ function render(){
       <div class="emptyStudioBox"><strong>SEM PAUTA PARA ESTE HORÁRIO</strong><span>NENHUM PRÊMIO, PROMOÇÃO OU MERCHAN CADASTRADO PARA ${manual?'ESTA DATA E HORÁRIO':'AGORA'}.</span></div>
     ` : `
       <div class="titleBox ${jpStudioGolden(item)?'jpRaffleTitle jpGoldenTitle':''}">${jpStudioGolden(item)?'<div class="jpMultiTitleTag"><b>GOLDEN BREAK · AÇÃO ESPECIAL</b></div>':''}<h1 class="title" data-jp-official-reading="title" style="${studioReadingInlineStyle(item,'title')}">${esc(studioReadingText(item,'title'))}</h1>${jpStudioGolden(item)?jpGoldenCardFooter(item):''}</div>${jpStudioGolden(item)?'<button type="button" class="jpGoldenBack" data-jp-golden-back>← VOLTAR À PAUTA CONVENCIONAL</button>':''}
-      <div class="descBox"><p class="desc" data-jp-official-reading="desc" style="${studioReadingInlineStyle(item,'desc')}">${esc(studioReadingText(item,'desc'))}</p></div>
-      ${winnerBlock || (jpStudioGolden(item)?'':studioResultCountdownBox(item))}
+      ${futureLabel(item)}<div class="descBox"><p class="desc" data-jp-official-reading="desc" style="${studioReadingInlineStyle(item,'desc')}">${esc(studioReadingText(item,'desc'))}</p></div>
+      ${winnerBlock || (jpStudioGolden(item)||futureDraw(item)?'':studioResultCountdownBox(item))}
       <div class="pautaActions"><button class="winnerBtn" id="markWinnerBtn" type="button" aria-label="${item.winnerName ? 'GANHADOR REGISTRADO' : 'INDICAR GANHADOR'}" title="${item.winnerName ? 'GANHADOR REGISTRADO · BOTÃO DIREITO NO NOME PARA CORRIGIR' : 'INDICAR GANHADOR'}"><span class="trophy">🏆</span></button></div>
     `;
   $('pautaPanel').innerHTML=`
@@ -5940,6 +5955,7 @@ function render(){
       ${buildStudioDrawer(item)}
     </div>`;
   JPStudioLayout.install(item,promo);
+  if(futureDraw(item)&&!promo){const tag=document.querySelector('#pautaPanel .studioInspectReadOnly');if(tag)tag.remove();const meta=document.querySelector('#pautaPanel .jpMeta b');if(meta)meta.textContent='Data futura';}
   $('prevItem').addEventListener('click',()=>step(-1));
   $('nextItem').addEventListener('click',()=>step(1));
   const winnerBtn=$('markWinnerBtn'); if(winnerBtn) winnerBtn.onclick=openWinnerModal;
@@ -5988,7 +6004,7 @@ function render(){
   if(historyBtn) historyBtn.onclick=e=>studioShortcutClick(e,'history');
   const drawerClose=$('studioDrawerClose'); if(drawerClose) drawerClose.onclick=closeStudioDrawer;
   document.querySelectorAll('.promoListItem[data-promo-id], .promoPill[data-promo-id], .hourReadList .promoListItem[data-promo-id], .studioDrawerItem[data-promo-id]').forEach(btn=>{if(btn.dataset.programSlot)btn.onclick=e=>studioProgramMerchanClick(e,btn.dataset.promoId,btn.dataset.programDate,btn.dataset.programSlot);else btn.onclick=e=>studioPautaItemClick(e,btn.dataset.promoId);});
-  if(studioConsultOtherDate()) ['markWinnerBtn','confirmPromoReadInline','savePromoResultInline'].forEach(id=>{const button=$(id);if(button){button.disabled=true;button.dataset.studioConsultDisabled='1';button.title='CONSULTA DE OUTRA DATA · SOMENTE LEITURA';}});
+  if(studioConsultOtherDate()) [...(futureDraw(item)&&!promo?[]:['markWinnerBtn']),'confirmPromoReadInline','savePromoResultInline'].forEach(id=>{const button=$(id);if(button){button.disabled=true;button.dataset.studioConsultDisabled='1';button.title='CONSULTA DE OUTRA DATA · SOMENTE LEITURA';}});
   refreshStudioShortcutAlerts();
 }
 $('cancelWinnerBtn').addEventListener('click',closeWinnerModal);
