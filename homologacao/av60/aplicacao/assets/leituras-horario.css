@@ -1,0 +1,76 @@
+body.jp.studio #pautaPanel .studioLayoutShell:has(.jpReads){
+ --side:clamp(202px,17vw,262px);display:grid!important;align-items:start!important;
+ grid-template-columns:var(--side) minmax(0,1fr) var(--side)!important;
+ gap:clamp(10px,1.1vw,18px)!important;padding:18px!important;
+ border-top:1px solid #e7ebf1;transition:none!important
+}
+body.jp.studio #pautaPanel .studioLayoutShell:has(.jpReads[hidden]){
+ grid-template-columns:minmax(0,1fr)!important
+}
+body.jp.studio #pautaPanel .studioLayoutShell:has(.jpReads.left[hidden]):has(.jpReads.right:not([hidden])){
+ grid-template-columns:minmax(0,1fr) var(--side)!important
+}
+body.jp.studio #pautaPanel .studioLayoutShell:has(.jpReads.right[hidden]):has(.jpReads.left:not([hidden])){
+ grid-template-columns:var(--side) minmax(0,1fr)!important
+}
+body.jp.studio #pautaPanel .studioLayoutShell:has(.jpReads) .studioMainColumn{
+ grid-column:auto!important;grid-row:auto!important;width:100%!important;max-width:1060px!important;margin:0 auto!important
+}
+body.jp.studio #pautaPanel .studioLayoutShell:has(.jpReads:not([hidden])) .pautaBody{
+ padding:0 6px 10px!important;gap:15px!important
+}
+#pautaPanel .jpReads{
+ --jrAccent:#315880;--jrTint:#ebf3ff;
+ background:#fafbfd;border:1px solid #dfe6ef;border-radius:14px;
+ padding:clamp(9px,.9vw,14px);min-width:0;color:#192c46;font:14px Arial,sans-serif;
+ text-align:left;letter-spacing:0;text-transform:none;box-sizing:border-box
+}
+#pautaPanel .jpReads.right{--jrAccent:#ac1132;--jrTint:#fff0f3}
+#pautaPanel .jpReads [hidden],#pautaPanel .jpReads[hidden]{display:none!important}
+.jpReads svg{flex:none}
+#pautaPanel .jpReads button{
+ appearance:none;box-sizing:border-box;box-shadow:none;cursor:pointer;
+ background:none;color:inherit;font:inherit;border:0;text-align:left;border-radius:8px;
+ width:100%;height:auto;padding:0;text-transform:none;letter-spacing:0;white-space:normal
+}
+.jpReads :is(.jrTitle,.jrMeta,.jrName,.jrFoot,.jrTitle b){display:flex;align-items:center;gap:6px}
+#pautaPanel .jpReads .jrTitle{font-weight:700;font-size:clamp(13px,.96vw,15px)}
+.jpReads .jrTitle svg{color:var(--jrAccent);width:18px;height:18px}
+.jpReads .jrTitle b{margin-left:auto;justify-content:center;color:var(--jrAccent);background:var(--jrTint);height:24px;min-width:24px;padding:0 6px;box-sizing:border-box;border-radius:7px;font-size:13px}
+.jpReads .jrTitle b.warn{color:#9a5200;background:#ffedc6}
+.jpReads .jrList{margin-top:12px;max-height:clamp(235px,53vh,640px);overflow:auto;scrollbar-width:thin}
+#pautaPanel .jpReads .jrCard{padding:clamp(8px,.76vw,12px);background:white;border:1px solid #dfe6ef;display:block}
+.jpReads .jrCard+.jrCard{margin-top:7px}
+.jpReads .jrMeta{color:var(--jrAccent);font-size:12px;font-weight:700;flex-wrap:wrap}
+.jpReads .jrMeta small{margin-left:auto;font:11px Arial;color:#586a80}
+.jpReads .jrName{justify-content:space-between;margin-top:8px}
+.jpReads .jrName strong{font:700 14px/1.26 Arial;letter-spacing:-.2px;overflow-wrap:anywhere}
+.jpReads .jrName svg{color:#60738b}
+.jpReads .jrDetail{display:block;font-size:11px;margin-top:6px}
+.jpReads.right .jrMeta{color:#465971}
+#pautaPanel .jpReads .jrCard.alert{color:#784200;background:#fff6e3;border-color:#efc883}
+.jpReads .alert .jrMeta,.jpReads .alert small{color:#915000;font-weight:bold}
+#pautaPanel .jpReads .jrCard.read{background:#f4f8fa;border-color:transparent;color:#5a6c82}
+.jpReads .read .jrMeta,.jpReads .read small{color:#067052}
+.jpReads .read .jrName strong{font-weight:500}
+.jpReads .missed .jrMeta,.jpReads .missed small{color:#aa1836}
+#pautaPanel .jpReads .jrCard:is([aria-pressed=true],:hover){border-color:#6989ab}
+.jpReads button:focus-visible{outline:2px solid #38638c;outline-offset:-2px}
+.jpReads .jrFoot{font:12px Arial;color:#52647a;justify-content:space-between;margin:14px 0 8px;flex-wrap:wrap}
+.jpReads .jrTrack{height:4px;background:#e1e8f0;border-radius:5px;overflow:hidden}
+.jpReads .jrTrack i{display:block;height:100%;background:#178360}
+@media(max-width:990px){
+ body.jp.studio #pautaPanel .studioLayoutShell:has(.jpReads.left):has(.jpReads.right):has(.studioMainColumn){
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;padding:10px!important
+ }
+ body.jp.studio #pautaPanel .studioLayoutShell:has(.jpReads) .studioMainColumn{grid-column:1/-1!important;grid-row:2!important}
+ #pautaPanel .jpReads.right{grid-column:2}
+ #pautaPanel .jpReads{grid-row:1;padding:8px}
+ #pautaPanel .jpReads .jrList{max-height:180px}
+}
+@media(max-width:540px){
+ #pautaPanel .jpReads .jrTitle svg{display:none}
+ #pautaPanel .jpReads .jrName strong{font-size:12px}
+ #pautaPanel .jpReads .jrMeta small{margin:0}
+ #pautaPanel .jpReads .jrFoot{font-size:10px;margin:8px 0}
+}
