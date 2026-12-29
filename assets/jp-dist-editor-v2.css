@@ -157,3 +157,12 @@
 #distDrawer #distEditorLayout #deSettings .field label.miniField{padding-right:0}
 #distDrawer #distEditorLayout .deFields label{padding-right:20px}
 #distDrawer #distEditorLayout #distDestSummary{overflow-wrap:anywhere}
+
+#distDrawer #distEditorLayout .deNav{align-items:center}
+#distDrawer #distEditorLayout #distAnnual{margin-left:auto;color:#a80030;border:1px solid #ecc9d3;border-radius:7px;background:#fff6f8;height:28px;padding:0 10px;font-size:12px}
+#distDrawer #distEditorLayout #distAnnual:hover{background:#ffe7ed}
+@media(max-width:510px){
+ #distDrawer #distEditorLayout .deNav{gap:7px;flex-wrap:wrap;padding:3px 8px}
+ #distDrawer #distEditorLayout .deNav button{font-size:11px;height:31px}
+ #distDrawer #distEditorLayout #distAnnual{font-size:11px;padding:0 4px}
+}

@@ -61,6 +61,15 @@ function read(){
 }
 // A conexão e as regras de acesso são as mesmas do painel principal.
 // O resultado é confirmado na raiz da sessão antes de atualizar a interface.
+function distributionConflictStableValue(value){
+  if(Array.isArray(value))return value.map(distributionConflictStableValue);
+  if(value&&typeof value==='object'){
+    const sorted={};
+    Object.keys(value).sort().forEach(key=>sorted[key]=distributionConflictStableValue(value[key]));
+    return sorted;
+  }
+  return value;
+}
 async function commitWorkspace(request){
  const api=window.JPAV60Atomic,root=firebaseStateRootRef();
  if(!root||!firebaseConnected||!firebaseServerLoaded||firebaseSaveInFlight||firebasePendingSave||
@@ -136,13 +145,21 @@ async function save(e){
   $('av60Id').value=m.id;editingVersion=response.master.updatedAt;editingRevision=response.master.revision??null;
   editingLinks=window.JPAV60Atomic.linkSignatures(response.state,m.id);
   notify('GRAVADO EM UMA ÚNICA TRANSAÇÃO. PRÊMIOS E DISTRIBUIÇÃO CONCILIADOS.');
+  const viaDistribution=fromDistribution;
+  fromDistribution=false;
   $('prizeBox').close();
   $('pzResult').dataset.month=state.currentMonth;
   $('pzResult').textContent=(local?'Simulação local • ':'Salvo • ')+m.title+' · '+(req.annual?m.stockTotal+' por mês até '+fmt(response.master.contract.end):fmt(key));
   clear();render();
+  if(viaDistribution){
+   renderDistribuicao();
+   const msg='Contrato salvo em Prêmios · '+m.stockTotal+' unidades por mês até '+fmt(response.master.contract.end)+'. Gere a distribuição na aba Prêmios.';
+   window.JPDistEditor?.status('saved',msg);
+   toast(msg);
+  }
  }catch(err){
   notify('NÃO CONFIRMADO: '+String(err.message||err),true);
- }finally{busy=false;$('av60Save').disabled=false;}
+ }finally{busy=false;updateTotals();}
 }
 function clear(){
  $('av60Form')?.reset();$('av60Id').value='';$('av60Month').value=state.currentMonth;editingVersion=null;editingRevision=null;editingLinks={};
@@ -284,6 +301,39 @@ function resetHistory(){
  dirty.clear();activeName='';$('pzHistory').hidden=true;
 }
 
+let fromDistribution=false;
+function openAnnual(){
+ if(busy||$('prizeBox').open||V('distId')||V('distMasterPrizeId')||V('distEventMode')==='event')return;
+ const rows=distDestRows();
+ const data=rows.map(r=>({key:r.dataset.key,unit:r.querySelector('.destUnit').value,
+  qty:r.querySelector('.destQty').value,note:r.querySelector('.destReserveNote')?.value.trim()}));
+ if(data.some(r=>!SEG.some(([k])=>k===r.key)||r.note)||new Set(data.map(r=>r.key)).size!==data.length){
+  alert('O contrato anual não aceita App, reservas com observação ou destinos repetidos. A ficha avulsa foi preservada.');return;
+ }
+ clear();
+ fromDistribution=true;
+ show();
+ $('period').value='annual';
+ $('pzMode').hidden=true;
+ $('pzHeading').textContent='Contrato anual';
+ $('av60Save').textContent='Salvar contrato';
+ $('av60Title').value=V('distPrize');
+ if(V('distPrize'))findWords();
+ for(const [source,target] of [['distTitle','av60StudioTitle'],['distDescription','av60Description']]){
+   if(V(source).trim()){$(target).value=V(source);dirty.add(target);}
+ }
+ $('av60Kind').value=V('distPrizeType');
+ const first=V('distStartDate').slice(0,7);
+ $('av60Month').value=first&&V('distStartDate')!==todayISO()?first:state.currentMonth;
+ $('av60Quota').value=Number(V('distTotal'))>0?V('distTotal'):'';
+ for(const r of data){
+   $('av60Qty_'+r.key).value=r.qty||'0';
+   $('av60Unit_'+r.key).value=r.unit;
+ }
+ sync(true);
+ closeDrawer('distDrawer');
+ $('av60Title').focus();
+}
 function show(master){
  resetHistory();
  if(!master)collectHistory();
@@ -309,7 +359,7 @@ function stage(next){
  notify('');$('prizeBox').scrollTop=0;
 }
 function sync(dates){
- const a=annual(),q=Number(V('av60Quota')),month=mk(),m=all()[V('av60Id')];
+ const a=annual(),q=Number(V('av60Quota')),month=V('av60Month'),m=all()[V('av60Id')];
  if(a)$('av60Stock').value=q;
  if((a||dates)&&month){
   const r=window.JPAV60Atomic.calendar(month,0);
@@ -318,7 +368,7 @@ function sync(dates){
  $('onceFields').hidden=a;$('qtyCaption').textContent=a?'Unidades por mês':'Cota do mês';
  $('monthCaption').textContent=a?'Primeiro mês':'Competência';
  $('pzCount').textContent=q.toLocaleString('pt-BR');
- $('pzInfo').textContent=a?'12 meses  •  '+fmt(month)+' a '+fmt(window.JPAV60Atomic.calendar(month,11).key)+'  •  '+(q*12).toLocaleString('pt-BR')+' unidades no contrato':m?.contract?'Contrato anual • Edição só deste mês':'Cadastro avulso';
+ $('pzInfo').textContent=a&&!month?'Selecione o primeiro mês':a?'12 meses  •  '+fmt(month)+' a '+fmt(window.JPAV60Atomic.calendar(month,11).key)+'  •  '+(q*12).toLocaleString('pt-BR')+' unidades no contrato':m?.contract?'Contrato anual • Edição só deste mês':'Cadastro avulso';
  $('pzHint').textContent=a?'A cota recomeça todo mês, sem acumular sobras. Os destinos escolhidos serão repetidos por 12 meses.':'Cada par consome duas unidades da cota.';
  updateTotals();
 }
@@ -362,7 +412,26 @@ function init(){
   }
  });
  const box=$('prizeBox'),form=$('av60Form');
- const cancel=()=>{if(!busy){box.close();clear();}};
+ const cancel=()=>{if(!busy){
+   box.close();clear();
+   if(fromDistribution){fromDistribution=false;openDrawer('distDrawer');$('distAnnual')?.focus();}
+ }};
+ const nav=document.querySelector('#distEditorLayout .deNav');
+ if(nav){
+   const annualButton=document.createElement('button');
+   annualButton.type='button';
+   annualButton.id='distAnnual';
+   annualButton.textContent='Contrato anual';
+   annualButton.title='Renovação mensal por 12 meses';
+   annualButton.onclick=openAnnual;
+   nav.append(annualButton);
+   const visibility=()=>{
+     annualButton.hidden=!!V('distId')||!!V('distMasterPrizeId')||V('distEventMode')==='event';
+   };
+   new MutationObserver(visibility).observe($('distDrawer'),{attributes:true,attributeFilter:['aria-hidden']});
+   $('distEventMode').addEventListener('change',visibility);
+   visibility();
+ }
  box.oncancel=e=>{e.preventDefault();cancel();};
  $('pzX').onclick=cancel;
  $('backPz').onclick=()=>{$('pzData').hidden?stage(false):cancel();};
