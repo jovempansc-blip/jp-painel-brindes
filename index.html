@@ -4014,6 +4014,7 @@ body.programDragActive #view-programacao .programCard.programDropCardTarget{outl
 <link rel="stylesheet" href="assets/identidade.css">
 <link rel="stylesheet" href="assets/compacto.css">
 <link rel="stylesheet" href="assets/operacoes-topo.css?v=03">
+<link rel="stylesheet" href="assets/distribuicao-topo.css?v=01">
 </head>
 <body>
 <div class="wrap">
@@ -4110,22 +4111,34 @@ body.programDragActive #view-programacao .programCard.programDropCardTarget{outl
     </section>
 
     <section class="view" id="view-distribuicao">
-      <div class="panel">
-        <div class="panelHead">
-          <div><h2>DISTRIBUIÇÃO GERAL</h2><p>CONTROLE MASTER DO MÊS COM SALDO DISPONÍVEL POR PRÊMIO.</p></div>
-          <div class="panelActions distHeaderActions"><div class="distViewSwitch" role="group" aria-label="MODO DE VISUALIZAÇÃO DA DISTRIBUIÇÃO"><button class="active" type="button" data-dist-view="compact" onclick="setDistributionViewMode('compact')">COMPACTA</button><button type="button" data-dist-view="detailed" onclick="setDistributionViewMode('detailed')">DETALHADA</button></div><button class="btn red iconBtn addIconBtn distAddIconBtn" id="addDistBtn" title="NOVO BRINDE / SHOW" aria-label="NOVO BRINDE / SHOW" data-tip="NOVO BRINDE"><span class="iconGlyph">＋</span><span class="visuallyHidden">NOVO BRINDE / SHOW</span></button></div>
+      <div class="panel distOverview">
+        <div class="panelHead distHeading">
+          <div class="distTitle"><h2>Distribuição Geral</h2>
+            <details class="distPop"><summary aria-label="Informações da competência"><svg width="19" height="19" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg></summary>
+              <div class="distFly"><strong>Visão da competência</strong><p>A TABELA ABRE SEMPRE EM ATIVOS. CLIQUE EM PRÊMIO PARA ALTERNAR ENTRE ATIVOS, ENCERRADOS E TODOS. CAMPANHAS MULTIMESES SÃO CONSOLIDADAS EM UMA ÚNICA LINHA E OS VALORES ACOMPANHAM O MÊS SELECIONADO.</p></div>
+            </details>
+          </div>
+          <div class="panelActions distHeaderActions">
+            <button type="button" id="distReservations" aria-controls="reservationBoard" aria-expanded="false"><svg width="19" height="19" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM9 5v2m0 4v2m0 4v2"/></svg>Reservas do mês · <span id="distReservedQty">0 unid.</span> ⌄</button>
+            <div class="distViewSwitch" role="group" aria-label="MODO DE VISUALIZAÇÃO DA DISTRIBUIÇÃO"><button class="active" type="button" data-dist-view="compact" onclick="setDistributionViewMode('compact')">Compacta</button><button type="button" data-dist-view="detailed" onclick="setDistributionViewMode('detailed')">Detalhada</button></div>
+            <details class="distPop distMore"><summary aria-label="Mais ações">•••</summary>
+              <div class="distFly"><button class="btn" type="button" id="distResetAll">Limpar filtros</button></div>
+            </details>
+            <button class="btn red iconBtn addIconBtn distAddIconBtn" id="addDistBtn" title="NOVO BRINDE / SHOW" aria-label="NOVO BRINDE / SHOW" data-tip="NOVO BRINDE"><span class="iconGlyph">＋</span><span class="visuallyHidden">NOVO BRINDE / SHOW</span></button>
+          </div>
         </div>
         <div class="panelBody">
           <div class="filterBar distFilterBar">
-            <div class="field"><label>BUSCAR NA DISTRIBUIÇÃO</label><input class="control" id="distSearchInput"></div>
-            <div class="field distProgramSearchField"><label>BUSCAR PROGRAMAÇÃO</label><div class="distProgramSearchControl"><input class="control" id="distProgramSearchInput" list="distProgramSearchDatalist" placeholder="DIGITE O PRÊMIO"><button class="btn" id="distProgramSearchBtn" type="button">VER PROGRAMAÇÃO</button></div><datalist id="distProgramSearchDatalist"></datalist></div>
-            <div class="field"><label>STATUS DO SALDO</label><select class="control" id="distStatusFilter"><option value="">TODOS</option><option value="OK">OK</option><option value="SOBRA">COM SOBRA</option><option value="ZERADO">ZERADO</option><option value="ESTOURO">ESTOURO</option></select></div>
-            <div class="field"><label>CAMPANHAS</label><select class="control" id="distLifecycleFilterSelect" onchange="setDistributionLifecycleFilter(this.value)"><option value="active">ATIVOS</option><option value="ended">ENCERRADOS</option><option value="all">TODOS</option></select></div>
-            <div class="field"><label>ORDENAR NOMES</label><select class="control" id="distOrderFilter"><option value="alpha">ALFABÉTICA</option><option value="created">CADASTRO</option></select></div>
+            <div class="distLookup"><svg width="19" height="19" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+              <input type="search" id="distSearchInput" list="distProgramSearchDatalist" autocomplete="off" placeholder="Buscar prêmio ou programação" aria-label="Buscar prêmio ou programação">
+              <button id="distProgramSearchBtn" type="button" title="Ver programação (Enter)" aria-label="Ver programação"><svg width="19" height="19" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4M8 15h3"/></svg></button>
+              <datalist id="distProgramSearchDatalist"></datalist>
+            </div>
+            <label class="distPick">Saldo: <select class="control" id="distStatusFilter"><option value="">Todos</option><option value="OK">OK</option><option value="SOBRA">Com sobra</option><option value="ZERADO">Zerado</option><option value="ESTOURO">Estouro</option></select></label>
+            <label class="distPick">Campanhas: <select class="control" id="distLifecycleFilterSelect" onchange="setDistributionLifecycleFilter(this.value)"><option value="active">Ativas</option><option value="ended">Encerradas</option><option value="all">Todas</option></select></label>
+            <label class="distPick">Ordem: <select class="control" id="distOrderFilter"><option value="alpha">A–Z</option><option value="created">Cadastro</option></select></label>
           </div>
           <div class="reservationBoard" id="reservationBoard"></div>
-          <div style="display:flex;justify-content:flex-end;margin:0 0 8px"><button type="button" class="btn small" id="jpRecoverBalances20261201" onclick="JPRecoverBalances20261201.run()" title="OPERAÇÃO PONTUAL AUDITADA. EXIGE FECHAR AS OUTRAS SESSÕES.">RECUPERAR SALDOS · 01/12</button></div>
-          <div class="distContinuityNotice"><strong>VISÃO DA COMPETÊNCIA</strong><span>A TABELA ABRE SEMPRE EM ATIVOS. CLIQUE EM PRÊMIO PARA ALTERNAR ENTRE ATIVOS, ENCERRADOS E TODOS. CAMPANHAS MULTIMESES SÃO CONSOLIDADAS EM UMA ÚNICA LINHA E OS VALORES ACOMPANHAM O MÊS SELECIONADO.</span></div>
           <div class="distViewPane" id="distCompactView"><div class="tableWrap"><table class="distCompactTable"><colgroup><col class="distCompactPrizeCol"><col class="distCompactMetricCol"><col class="distCompactMetricCol"><col class="distCompactMetricCol"><col class="distCompactBalanceCol"><col class="distCompactProgramCol"><col class="distCompactActionCol"></colgroup><thead><tr><th>PRÊMIO</th><th class="num">DISPONÍVEL</th><th class="num">DISTRIBUÍDO</th><th class="num">REALIZADO</th><th class="num">SALDO</th><th class="num">PROGRAMAÇÃO</th><th>AÇÕES</th></tr></thead><tbody id="distCompactTable"></tbody></table></div></div>
           <div class="distViewPane" id="distDetailedView" hidden><div id="quickStatus" role="status"></div><div class="tableWrap"><table class="distMainTable"><colgroup><col class="distPrizeCol"><col class="distTinyCol"><col class="distTinyCol"><col class="distSmallCol"><col class="distMidCol"><col class="distMidCol"><col class="distMidCol"><col class="distSmallCol"><col class="distWideCol"><col class="distWideCol"><col class="distTinyCol"><col class="distSmallCol"><col class="distSmallCol"><col class="distGenerateCol"><col class="distActionCol"></colgroup><thead><tr><th class="distPrizeFilterHead"><button class="distPrizeFilterButton" id="distPrizeFilterButton" type="button" onclick="toggleDistributionLifecycleMenu(event)" aria-haspopup="menu" aria-expanded="false"><span>PRÊMIO</span><em id="distPrizeFilterLabel">ATIVOS</em><b>⌄</b></button><div class="distPrizeFilterMenu" id="distPrizeFilterMenu" role="menu" hidden><button type="button" data-dist-lifecycle="active" onclick="setDistributionLifecycleFilter('active',event)">ATIVOS</button><button type="button" data-dist-lifecycle="ended" onclick="setDistributionLifecycleFilter('ended',event)">ENCERRADOS</button><button type="button" data-dist-lifecycle="all" onclick="setDistributionLifecycleFilter('all',event)">TODOS</button></div></th><th class="num">TOTAL</th><th class="num">ENTREGA</th><th class="num">APP</th><th class="num">CAMAROTE</th><th class="num">CAMARIM</th><th class="num">EXTERNA</th><th class="num">RÁDIO</th><th class="num">REDES SOCIAIS</th><th class="num">RESERVAS</th><th class="num">PROG. RÁDIO</th><th class="num">SALDO</th><th class="num distReturnHead">RETORNO</th><th class="num">GERAR</th><th>AÇÕES</th></tr></thead><tbody id="distTable"></tbody></table></div></div>
         </div>
@@ -9353,15 +9366,18 @@ function renderReservations(monthKey=state.currentMonth){
   const reservations = monthDataForKey(monthKey).distributions
     .map(d=>({d,entries:reservationEntries(d),packages:reservationPackageTotal(d),consumed:reservationConsumed(d)}))
     .filter(r=>r.entries.length && r.consumed>0);
-  if(!reservations.length){ board.classList.remove('show'); board.innerHTML=''; return; }
+  const toggle=$('distReservations');
+  toggle.disabled=!reservations.length;
+  if(!reservations.length){ $('distReservedQty').textContent='0 unid.';toggle.setAttribute('aria-expanded','false');board.classList.remove('show'); board.innerHTML=''; return; }
   const totalConsumed=reservations.reduce((s,r)=>s+r.consumed,0);
   const totalPackages=reservations.reduce((s,r)=>s+r.packages,0);
+  $('distReservedQty').textContent=totalConsumed+' unid.';
   board.classList.add('show');
-  board.innerHTML = `<details class="reservationGroup"><summary class="reservationToggle"><span class="reservationToggleTitle">RESERVAS DO MÊS</span><span class="reservationToggleMeta"><span class="reservationCount">${reservations.length} PRÊMIO(S) · ${totalPackages} RES. · ${totalConsumed} UNID.</span><span class="reservationChevron">⌄</span></span></summary><div class="reservationList">${reservations.map(({d,entries,packages,consumed})=>`
+  board.innerHTML = `<div class="reservationGroup"><div class="reservationToggle" style="cursor:default"><span class="reservationToggleTitle">RESERVAS DO MÊS</span><span class="reservationToggleMeta"><span class="reservationCount">${reservations.length} PRÊMIO(S) · ${totalPackages} RES. · ${totalConsumed} UNID.</span></span></div><div class="reservationList">${reservations.map(({d,entries,packages,consumed})=>`
     <div class="reservationItem">
       <div><strong>${esc(distributionLabel(d))}</strong><span>${esc(entries.map(r=>r.note).filter(Boolean).join(' · ') || 'RESERVA INTERNA SEM OBSERVAÇÃO')}</span></div>
       <div class="reservationQty">${packages} RES. / ${consumed} UNID.</div>
-    </div>`).join('')}</div></details>`;
+    </div>`).join('')}</div></div>`;
 }
 
 function addBusinessDaysFrom(dateValue,days=5){
@@ -10799,7 +10815,7 @@ function distributionProgramRowsForCampaigns(campaigns){
   return out.filter(({monthKey,item})=>{const k=`${monthKey}|${item.id}`;if(seen.has(k))return false;seen.add(k);return true;}).sort((a,b)=>`${a.item.date}|${normalizeSlot(a.item.slot)}`.localeCompare(`${b.item.date}|${normalizeSlot(b.item.slot)}`));
 }
 function openDistributionProgramSearch(value){
-  const term=norm(value||$('distProgramSearchInput')?.value||'');
+  const term=norm(value||$('distSearchInput')?.value||'');
   if(!term){alert('DIGITE O NOME DO PRÊMIO PARA BUSCAR A PROGRAMAÇÃO.');return;}
   const campaigns=distributionSearchCampaigns(term);
   if(!campaigns.length){alert('NENHUMA DISTRIBUIÇÃO ENCONTRADA PARA ESTE PRÊMIO.');return;}
@@ -15676,8 +15692,28 @@ bind('promoStartModal','click',event=>{if(event.target===event.currentTarget)clo
 bind('clearDistFiltersBtn','click',()=>{ $('distSearchInput').value=''; $('distStatusFilter').value=''; renderDistribuicao(); });
 ['weekFilter','programStationFilter','statusFilter'].forEach(id=>bind(id,'input',()=>{if(id==='weekFilter')$('weekFilter').dataset.allWeeks=$('weekFilter').value?'0':'1';renderProgramacao();renderClearProgramDrawer();}));
 ['distSearchInput','distStatusFilter','distOrderFilter'].forEach(id=>bind(id,'input',renderDistribuicao));
+bind('distReservations','click',()=>{
+  const button=$('distReservations');
+  button.setAttribute('aria-expanded',String(button.getAttribute('aria-expanded')!=='true'));
+});
+bind('distResetAll','click',()=>{
+  $('distSearchInput').value='';
+  $('distStatusFilter').value='';
+  $('distOrderFilter').value='alpha';
+  setDistributionLifecycleFilter('active');
+});
+document.addEventListener('click',event=>{
+  document.querySelectorAll('#view-distribuicao .distPop[open]').forEach(menu=>{
+    if(!menu.contains(event.target)||event.target.closest('button'))menu.open=false;
+  });
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape')document.querySelectorAll('#view-distribuicao .distPop[open]').forEach(menu=>{
+    menu.open=false;menu.querySelector('summary').focus();
+  });
+});
 bind('distProgramSearchBtn','click',()=>openDistributionProgramSearch());
-bind('distProgramSearchInput','keydown',event=>{if(event.key==='Enter'){event.preventDefault();openDistributionProgramSearch();}});
+bind('distSearchInput','keydown',event=>{if(event.key==='Enter'){event.preventDefault();openDistributionProgramSearch();}});
 bind('distProgramMoveDate','change',()=>updateDistributionProgramMoveTarget());
 bind('distProgramMoveSlot','change',()=>updateDistributionProgramMoveTarget());
 bind('distProgramMoveApplyBtn','click',applyDistributionProgramMove);
@@ -15860,7 +15896,7 @@ window.addEventListener('focus',()=>{if(!firebaseConnected||!firebaseServerLoade
 <script src="assets/jp-passport-distribution-guard.js?v=JP_LINKS_20261113"></script>
 <script src="assets/jp-promo-passport-links.js?v=JP_LINKS_20261113"></script>
 <script src="assets/jp-dist-editor-v2.js?v=20261111b_PERSIST"></script>
-<script src="assets/jp-recover-balances-20261201.js?v=1"></script>
+
 <script src="assets/av60-atomic.js"></script>
 <script src="assets/av60-prize-master.js"></script>
 </body>
