@@ -409,10 +409,17 @@ function quickInput(input,flush=false){
   task.expected[key]??=Number(input.dataset.expectedValue??num(d[key]));
   task.values[key]=input.value===''||!input.validity.valid?null:Number(input.value);
   const draft={...d,...task.values},row=input.closest('tr');
+  const stack=input.closest('.distNumStack');
+  if(stack && typeof ticketUnitSelect==='function'){
+   stack.querySelectorAll('.distUnitBadge,.ticketConsumptionHint').forEach(el=>el.remove());
+   input.insertAdjacentHTML('afterend',ticketUnitSelect(draft,key));
+  }
   const cell=row?.querySelector('[data-saldo-id]');
-  if(cell)cell.innerHTML=distributionBalanceCell(draft);
+  if(cell)cell.innerHTML=distributionBalanceCell(draft,true);
   const pairs=row?.querySelector('[data-pairs-id]');
   if(pairs)pairs.innerHTML=ticketPairsCell(draft);
+  const quota=row?.querySelector('[data-quota-summary]');
+  if(quota&&typeof distQuotaSummary==='function')quota.innerHTML=distQuotaSummary(draft);
   const left=num(d.total)-allocated(draft);
   $('quickStatus').textContent='Saldo da cota • '+left+' un.   ·   '+(left<0?'Acima da cota':'Atualizando…');
  }

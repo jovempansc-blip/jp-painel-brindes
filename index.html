@@ -4015,6 +4015,7 @@ body.programDragActive #view-programacao .programCard.programDropCardTarget{outl
 <link rel="stylesheet" href="assets/compacto.css">
 <link rel="stylesheet" href="assets/operacoes-topo.css?v=03">
 <link rel="stylesheet" href="assets/distribuicao-topo.css?v=01">
+<link rel="stylesheet" href="assets/distribuicao-tabelas.css?v=02">
 </head>
 <body>
 <div class="wrap">
@@ -4139,8 +4140,8 @@ body.programDragActive #view-programacao .programCard.programDropCardTarget{outl
             <label class="distPick">Ordem: <select class="control" id="distOrderFilter"><option value="alpha">A–Z</option><option value="created">Cadastro</option></select></label>
           </div>
           <div class="reservationBoard" id="reservationBoard"></div>
-          <div class="distViewPane" id="distCompactView"><div class="tableWrap"><table class="distCompactTable"><colgroup><col class="distCompactPrizeCol"><col class="distCompactMetricCol"><col class="distCompactMetricCol"><col class="distCompactMetricCol"><col class="distCompactBalanceCol"><col class="distCompactProgramCol"><col class="distCompactActionCol"></colgroup><thead><tr><th>PRÊMIO</th><th class="num">DISPONÍVEL</th><th class="num">DISTRIBUÍDO</th><th class="num">REALIZADO</th><th class="num">SALDO</th><th class="num">PROGRAMAÇÃO</th><th>AÇÕES</th></tr></thead><tbody id="distCompactTable"></tbody></table></div></div>
-          <div class="distViewPane" id="distDetailedView" hidden><div id="quickStatus" role="status"></div><div class="tableWrap"><table class="distMainTable"><colgroup><col class="distPrizeCol"><col class="distTinyCol"><col class="distTinyCol"><col class="distSmallCol"><col class="distMidCol"><col class="distMidCol"><col class="distMidCol"><col class="distSmallCol"><col class="distWideCol"><col class="distWideCol"><col class="distTinyCol"><col class="distSmallCol"><col class="distSmallCol"><col class="distGenerateCol"><col class="distActionCol"></colgroup><thead><tr><th class="distPrizeFilterHead"><button class="distPrizeFilterButton" id="distPrizeFilterButton" type="button" onclick="toggleDistributionLifecycleMenu(event)" aria-haspopup="menu" aria-expanded="false"><span>PRÊMIO</span><em id="distPrizeFilterLabel">ATIVOS</em><b>⌄</b></button><div class="distPrizeFilterMenu" id="distPrizeFilterMenu" role="menu" hidden><button type="button" data-dist-lifecycle="active" onclick="setDistributionLifecycleFilter('active',event)">ATIVOS</button><button type="button" data-dist-lifecycle="ended" onclick="setDistributionLifecycleFilter('ended',event)">ENCERRADOS</button><button type="button" data-dist-lifecycle="all" onclick="setDistributionLifecycleFilter('all',event)">TODOS</button></div></th><th class="num">TOTAL</th><th class="num">ENTREGA</th><th class="num">APP</th><th class="num">CAMAROTE</th><th class="num">CAMARIM</th><th class="num">EXTERNA</th><th class="num">RÁDIO</th><th class="num">REDES SOCIAIS</th><th class="num">RESERVAS</th><th class="num">PROG. RÁDIO</th><th class="num">SALDO</th><th class="num distReturnHead">RETORNO</th><th class="num">GERAR</th><th>AÇÕES</th></tr></thead><tbody id="distTable"></tbody></table></div></div>
+          <div class="distViewPane" id="distCompactView"><div class="tableWrap"><table class="distCompactTable"><colgroup><col><col><col><col><col><col><col><col></colgroup><thead><tr><th>Prêmio</th><th>Cota</th><th>Distribuído</th><th>Realizado</th><th>Cota livre</th><th>Prog. rádio</th><th>Saldo rádio</th><th>Ações</th></tr></thead><tbody id="distCompactTable"></tbody></table></div></div>
+          <div class="distViewPane" id="distDetailedView" hidden><div id="quickStatus" role="status"></div><div class="tableWrap"><table class="distMainTable"><colgroup><col class="distPrizeCol"><col class="distTinyCol"><col class="distTinyCol"><col class="distSmallCol"><col class="distMidCol"><col class="distMidCol"><col class="distMidCol"><col class="distSmallCol"><col class="distWideCol"><col class="distWideCol"><col class="distTinyCol"><col class="distSmallCol"><col class="distSmallCol"><col class="distGenerateCol"><col class="distActionCol"></colgroup><thead><tr><th class="distPrizeFilterHead"><button class="distPrizeFilterButton" id="distPrizeFilterButton" type="button" onclick="toggleDistributionLifecycleMenu(event)" aria-haspopup="menu" aria-expanded="false"><span>PRÊMIO</span><em id="distPrizeFilterLabel">ATIVOS</em><b>⌄</b></button><div class="distPrizeFilterMenu" id="distPrizeFilterMenu" role="menu" hidden><button type="button" data-dist-lifecycle="active" onclick="setDistributionLifecycleFilter('active',event)">ATIVOS</button><button type="button" data-dist-lifecycle="ended" onclick="setDistributionLifecycleFilter('ended',event)">ENCERRADOS</button><button type="button" data-dist-lifecycle="all" onclick="setDistributionLifecycleFilter('all',event)">TODOS</button></div></th><th class="num">COTA</th><th class="num">ENTREGA</th><th class="num">APP</th><th class="num">CAMAROTE</th><th class="num">CAMARIM</th><th class="num">EXTERNA</th><th class="num">RÁDIO</th><th class="num">REDES SOCIAIS</th><th class="num">RESERVAS</th><th class="num">PROG. RÁDIO</th><th class="num distReturnHead">RETORNO</th><th class="num">SALDO RÁDIO</th><th class="num">GERAR</th><th>AÇÕES</th></tr></thead><tbody id="distTable"></tbody></table></div></div>
         </div>
       </div>
     </section>
@@ -5734,7 +5735,7 @@ function renderFirebaseDistributionPreview(){
   }).join(''):'';
   const content='<div class="monthDataNotice firebaseDistributionPreview"><div>'+message+'</div>'+preview+'</div>';
   const compact=$('distCompactTable'),detail=$('distTable');
-  if(compact)compact.innerHTML='<tr><td colspan="7">'+content+'</td></tr>';
+  if(compact)compact.innerHTML='<tr><td colspan="8">'+content+'</td></tr>';
   if(detail)detail.innerHTML='<tr><td colspan="15">'+content+'</td></tr>';
 }
 async function firebasePrimeCurrentDistributions(){
@@ -8021,11 +8022,11 @@ function ticketSummaryText(d){
   return ` | MODO INDIVIDUAL · ${num(d.total)} UNID.`;
 }
 // AV58.1.37: saldo de sorteios distinto do estoque físico/execução.
-function distributionReprogramStatus(d,monthKey=d?.snapshotMonth||state.currentMonth){
+function distributionReprogramStatus(d,monthKey=d?.snapshotMonth||state.currentMonth,draft=null){
   const month=monthDataForKey(monthKey);
   const ids=distributionVisualIds(d);
   const parts=ids.map(id=>{
-    const physical=(month.distributions||[]).find(row=>row.id===id)||d;
+    const physical=draft && draft.id===id ? draft : (month.distributions||[]).find(row=>row.id===id)||d;
     return JPReturnBalance.compute({month,distribution:physical,monthKey,today:todayISO()});
   });
   return {
@@ -8039,13 +8040,13 @@ function distributionReprogramStatus(d,monthKey=d?.snapshotMonth||state.currentM
     parts
   };
 }
-function distributionBalanceCell(d){
+function distributionBalanceCell(d,preview=false){
   const monthKey=d?.snapshotMonth||state.currentMonth;
-  const result=distributionReprogramStatus(d,monthKey),balance=result.available;
+  const result=distributionReprogramStatus(d,monthKey,preview?d:null),balance=result.available;
   const cls=balance<0?'red':balance===0?'amber':'green';
   const label=result.unit==='pair'?(Math.abs(balance)+` PAR${Math.abs(balance)===1?'':'ES'}`):(Math.abs(balance)+` IND.`);
   const warning=result.issues.length?` · ${result.issues.length} RETORNO(S) A CONFERIR`:'';
-  return `<div class="distSaldoStack"><span class="badge ${cls}">${balance<0?'DÉFICIT ':''}${label}</span><small>DISP. RÁDIO · SOBRA +${result.credits}${warning}</small><small>COTA LIVRE DO MÊS: ${leftTotal(d)} UNID. (SEM DESTINO)</small></div>`;
+  return `<div class="distSaldoStack"><span class="badge ${cls}">${balance<0?'DÉFICIT ':''}${label}</span>${result.credits||warning?`<small>+${result.credits} sobra${warning}</small>`: ''}</div>`;
 }
 function programmed(distId, channel=''){
   const target = channel ? normalizeChannel(channel) : '';
@@ -10051,14 +10052,31 @@ function distributionLifecycleVisualStyle(d,monthKey=state.currentMonth){
   }
   return {key:lifecycle.key,progress};
 }
+function distRadioUnit(result,value){
+  if(result.unit==='pair')return Math.abs(value)===1?'par':'pares';
+  return result.unit==='mixed'?'misto':'ind.';
+}
+function distQuotaBar(d){
+  const used=allocated(d),total=num(d.total);
+  const pct=total>0?Math.max(0,Math.min(100,100*used/total)):used>0?100:0;
+  return `<span class="distMeter ${used>total?'over':''}" title="${used} de ${total} unidades distribuídas"><i style="width:${pct}%"></i></span>`;
+}
+function distQuotaSummary(d){
+  const left=leftTotal(d);
+  return `<small class="${left<0?'negative':''}">${left} ${left===1?'livre':'livres'}</small>${distQuotaBar(d)}`;
+}
 function renderDistributionCompact(rows){
   const tb=$('distCompactTable');if(!tb)return;
-  if(!rows.length){tb.innerHTML='<tr><td colspan="7"><div class="empty">NENHUMA DISTRIBUIÇÃO ENCONTRADA PARA A VISÃO ATUAL.</div></td></tr>';return;}
+  if(!rows.length){tb.innerHTML='<tr><td colspan="8"><div class="empty">NENHUMA DISTRIBUIÇÃO ENCONTRADA PARA A VISÃO ATUAL.</div></td></tr>';return;}
   tb.innerHTML=rows.map(d=>{
     const stock=distributionMonthStockStatus(d,state.currentMonth),prog=distributionVisualProgrammed(d,'RÁDIO'),life=distributionLifecycleVisualStyle(d,state.currentMonth);
     const reprogram=distributionReprogramStatus(d,state.currentMonth);
     const saldoClass=reprogram.available<0?'negative':reprogram.available===0?'zero':'positive';
-    return `<tr class="distCompactRow" data-dist-id="${esc(d.id)}"><td class="distLifecycleCell ${life.key}" style="--life-progress:${life.progress}%"><button class="distCompactPrize" type="button" onclick="openDistributionDetail('${esc(d.id)}')">${distributionPrizeIdentityHtml(d)}</button></td><td class="num"><strong>${num(d.total)}</strong><small style="display:block;font-size:10px">LIVRE NO MÊS: ${stock.planningBalance} UNID.</small></td><td class="num">${allocated(d)}</td><td class="num">${stock.realized}</td><td class="num"><span class="distCompactBalance ${saldoClass}" title="DISPONÍVEL PARA NOVOS SORTEIOS · SOBRAS JÁ CONSIDERADAS">${reprogram.available}</span><small> RÁDIO · +${reprogram.credits} SOBRA</small></td><td class="num">${prog}${jpGoldenCount(d)?`<small style="display:block;color:#96702b">ϟ ${jpGoldenCount(d)} GOLDEN BREAK</small>`:''}</td><td><div class="distCompactActions"><button class="actionIcon distUnprogramX" type="button" title="DESPROGRAMAR" aria-label="DESPROGRAMAR" data-unprogram-dist="${esc(d.id)}"><span aria-hidden="true">✕</span></button><button class="actionIcon ghost" type="button" title="VER VÍNCULOS" aria-label="VER VÍNCULOS" data-dist-links="${esc(d.id)}"><span aria-hidden="true">↗</span></button><button class="actionIcon" type="button" title="VER DETALHES" aria-label="VER DETALHES" onclick="openDistributionDetail('${esc(d.id)}')"><span class="iconGlyph">›</span></button><button class="actionIcon ghost" type="button" title="PROGRAMAR" aria-label="PROGRAMAR" onclick="programFromDist('${esc(d.id)}')"><span class="iconGlyph">＋</span></button></div></td></tr>`;
+    return `<tr class="distCompactRow" data-dist-id="${esc(d.id)}"><td class="distLifecycleCell ${life.key}" style="--life-progress:${life.progress}%"><button class="distCompactPrize" type="button" onclick="openDistributionDetail('${esc(d.id)}')">${distributionPrizeIdentityHtml(d)}</button></td><td class="num"><strong>${num(d.total)}</strong></td>
+      <td>${allocated(d)}${distQuotaBar(d)}</td><td>${stock.realized}</td>
+      <td class="distFree ${stock.planningBalance<0?'negative':''}">${stock.planningBalance} unid.</td>
+      <td>${prog}<small>${distRadioUnit(reprogram,prog)}</small>${jpGoldenCount(d)?`<small style="display:block;color:#96702b">ϟ ${jpGoldenCount(d)} GOLDEN BREAK</small>`:''}</td>
+      <td class="distFree ${saldoClass}">${reprogram.available} ${distRadioUnit(reprogram,reprogram.available)}<small>+${reprogram.credits} ${reprogram.credits===1?'retorno':'retornos'}</small></td><td><div class="distCompactActions"><button class="actionIcon distUnprogramX" type="button" title="DESPROGRAMAR" aria-label="DESPROGRAMAR" data-unprogram-dist="${esc(d.id)}"><span aria-hidden="true">✕</span></button><button class="actionIcon ghost" type="button" title="VER VÍNCULOS" aria-label="VER VÍNCULOS" data-dist-links="${esc(d.id)}"><span aria-hidden="true">↗</span></button><button class="actionIcon" type="button" title="VER DETALHES" aria-label="VER DETALHES" onclick="openDistributionDetail('${esc(d.id)}')"><span class="iconGlyph">›</span></button><button class="actionIcon ghost" type="button" title="PROGRAMAR" aria-label="PROGRAMAR" onclick="programFromDist('${esc(d.id)}')"><span class="iconGlyph">＋</span></button></div></td></tr>`;
   }).join('');
 }
 function openDistributionDetail(id){
@@ -10139,7 +10157,7 @@ function renderDistribuicao(){
     const lifecycle=distributionLifecycleStatus(d);
     return `<tr data-dist-row="${esc(d.id)}" class="distLifecycleRow ${lifecycle.key}">
       <td class="distPrizeCell"><div class="distPrizeWrap">${distributionPrizeIdentityHtml(d)}</div></td>
-      <td class="num"><button type="button" class="distStockEditBtn" data-dist-edit-stock="${esc(d.id)}" title="EDITAR ESTOQUE E COTA" aria-label="EDITAR ESTOQUE E COTA DE ${esc(distributionLabel(d))}">${num(d.total)}</button><small style="display:block;font-size:9px">LIVRE ${leftTotal(d)} UNID.</small></td>
+      <td class="num"><button type="button" class="distStockEditBtn" data-dist-edit-stock="${esc(d.id)}" title="EDITAR ESTOQUE E COTA" aria-label="EDITAR ESTOQUE E COTA DE ${esc(distributionLabel(d))}">${num(d.total)}</button><div data-quota-summary>${distQuotaSummary(d)}</div></td>
       <td class="num distPairCell" data-pairs-id="${esc(d.id)}">${ticketPairsCell(d)}</td>
       <td class="num">${inlineNum(d,'app','APP')}</td>
       <td class="num">${inlineNum(d,'camarote','CAMAROTE')}</td>
@@ -10149,8 +10167,8 @@ function renderDistribuicao(){
       <td class="num">${inlineNum(d,'rs','REDES SOCIAIS')}</td>
       <td class="num reserveSummaryDistCell">${reservationSummaryCell(d)}</td>
       <td class="num" data-prog-id="${esc(d.id)}">${prog}</td>
-      <td class="num distSaldoCell" data-saldo-id="${esc(d.id)}">${distributionBalanceCell(d)}</td>
       <td class="num returnCell" data-return-id="${esc(d.id)}">${returnCell(d,distributionReturnCounts)}</td>
+      <td class="num distSaldoCell" data-saldo-id="${esc(d.id)}">${distributionBalanceCell(d)}</td>
       <td class="distGenerateCell"><button class="btn small distGenerateBtn" type="button" title="GERAR RODÍZIO" aria-label="GERAR RODÍZIO" onclick="generateRadioFromDist('${d.id}')">GERAR</button></td>
       <td class="distActionsCell"><div class="actions distActions"><button class="actionIcon distUnprogramX" type="button" title="DESPROGRAMAR" aria-label="DESPROGRAMAR" data-unprogram-dist="${esc(d.id)}"><span aria-hidden="true">✕</span></button><button class="actionIcon ghost" type="button" title="VER VÍNCULOS" aria-label="VER VÍNCULOS" data-dist-links="${esc(d.id)}"><span aria-hidden="true">↗</span></button>${d.eventGroupId?`<button class="actionIcon ghost" type="button" title="ADICIONAR DATA AO EVENTO" aria-label="ADICIONAR DATA AO EVENTO" onclick="eventVersionOpenForGroup('${esc(d.eventGroupId)}')"><span class="iconGlyph">＋D</span></button>`:''}<button class="actionIcon ghost" title="PROGRAMAR MANUAL" aria-label="PROGRAMAR MANUAL" onclick="programFromDist('${d.id}')"><span class="iconGlyph">＋</span></button><button class="actionIcon" title="VER GRADE" aria-label="VER GRADE" onclick="filterProgramByDist('${d.id}')"><span class="iconGlyph">▦</span></button><button class="actionIcon" title="EDITAR" aria-label="EDITAR" onclick="editDist('${d.id}')"><span class="iconGlyph">✎</span></button><button class="actionIcon danger" title="EXCLUIR" aria-label="EXCLUIR" onclick="deleteDist('${d.id}')"><span class="iconGlyph">🗑</span></button></div></td>
     </tr>`;
@@ -15898,6 +15916,6 @@ window.addEventListener('focus',()=>{if(!firebaseConnected||!firebaseServerLoade
 <script src="assets/jp-dist-editor-v2.js?v=20261111b_PERSIST"></script>
 
 <script src="assets/av60-atomic.js"></script>
-<script src="assets/av60-prize-master.js"></script>
+<script src="assets/av60-prize-master.js?v=02"></script>
 </body>
 </html>
