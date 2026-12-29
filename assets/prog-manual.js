@@ -21,7 +21,7 @@
   const shortSlot=v=>String(v||'').replace('H',':').replace(/:$/,'').padStart(2,'0');
   const slot=v=>typeof normalizeSlot==='function'?normalizeSlot(v):v;
   const qty=v=>Math.max(0,Number(v)||0);
-  const liveItem=i=>i&&i.channel==='RÁDIO'&&!['CANCELADO','CANCELADA'].includes(String(i.status||'').toUpperCase());
+  const liveItem=i=>i&&normalizeChannel(i.channel)==='RÁDIO'&&!['CANCELADO','CANCELADA'].includes(String(i.status||'').toUpperCase());
   // Novos lançamentos retroativos podem ser corrigidos enquanto são rascunho.
   // Após gravar no Firebase, tornam-se históricos imutáveis como os demais.
   const unsavedRetroDraft=i=>!!(i?.manualRetroactive&&i?.manualCreated&&draft&&!draft.originalsMap?.has(i.id));
@@ -450,9 +450,19 @@
     delete next.opecHistory;
     return next;
   }
-  function alertCollision(baseItems,basePautas,remote,desiredPautas,itemsChanged=true,pautasChanged=true){
-    const oldItems=rows(remote?.items).filter(i=>i.date===date&&itemStation(i)===station&&liveItem(i));
-    if(itemsChanged&&!manualDataEqual(oldItems,baseItems))return 'OUTRA SESSÃO ALTEROU OS PRÊMIOS DESTE DIA. RECARREGUE O RASCUNHO.';
+  // Compare somente os registros editados, usando a mesma representação do painel.
+  function manualItemView(i){
+    if(!i)return i;
+    return {...i,channel:normalizeChannel(i.channel),status:normalizeStatus(i.status)};
+  }
+  function alertCollision(baseItems,basePautas,remote,desiredPautas,itemsChanged=true,pautasChanged=true,changedIds){
+    const oldItems=rows(remote?.items);
+    if(itemsChanged)for(const id of changedIds){
+      const before=baseItems.find(i=>i.id===id),matches=oldItems.filter(i=>i.id===id);
+      if(matches.length!==(before?1:0)||!manualDataEqual(manualItemView(matches[0]),before)||
+         (before&&hasOutcome(matches[0])))
+        return 'OUTRA SESSÃO ALTEROU O PRÊMIO EDITADO. RECARREGUE O RASCUNHO.';
+    }
     if(!pautasChanged)return '';
     const touchedIds=changedManualPromoIds(basePautas,desiredPautas);
     for(const id of touchedIds){
@@ -479,10 +489,11 @@
     const pautasChanged=JSON.stringify(desiredPautas)!==JSON.stringify(basePautas);
     const originalById=new Map(baseItems.map(i=>[i.id,i])),plannedById=new Map(desiredItems.map(i=>[i.id,i]));
     const removed=baseItems.filter(i=>!plannedById.has(i.id));
-    const touchedPrizeIds=new Set();
+    const touchedPrizeIds=new Set(),changedIds=new Set();
     for(const id of new Set([...originalById.keys(),...plannedById.keys()])){
       const before=originalById.get(id),after=plannedById.get(id);
-      if(JSON.stringify(before)===JSON.stringify(after))continue;
+      if(manualDataEqual(before,after))continue;
+      changedIds.add(id);
       if(before?.distributionId)touchedPrizeIds.add(before.distributionId);
       if(after?.distributionId)touchedPrizeIds.add(after.distributionId);
     }
@@ -536,7 +547,7 @@
           }
           month.promos=already;
         }
-        failure=alertCollision(baseItems,basePautas,month,desiredPautas,itemsChanged,pautasChanged);if(failure)return;
+        failure=alertCollision(baseItems,basePautas,month,desiredPautas,itemsChanged,pautasChanged,changedIds);if(failure)return;
         const storedItems=rows(month.items),storedDist=rows(month.distributions),storedPromos=rows(month.promos);
         const currentPrizeSet=new Map(storedDist.map(d=>[d.id,d]));
         // Alterações de pauta/merchan não regravam nem revalidam prêmios já distribuídos.
@@ -552,7 +563,10 @@
           ...desiredItems.filter(i=>!itemIds.has(i.id)).map(cloneJSON)
         ]:storedItems;
         if(removed.some(i=>!canRemove(storedItems.find(o=>o.id===i.id)))){failure='RESULTADO OU VÍNCULO EXISTENTE: EXCLUSÃO BLOQUEADA.';return;}
-        if(itemsChanged&&(failure=validPrizeSlots(baseItems,desiredItems)))return;
+        if(itemsChanged){
+          const day=list=>list.map(manualItemView).filter(i=>i.date===date&&itemStation(i)===station&&liveItem(i));
+          failure=validPrizeSlots(day(storedItems),day(revised));if(failure)return;
+        }
         for(const id of touchedPrizeIds){
           const remote=currentPrizeSet.get(id);
           if(!remote){failure='PRÊMIO SEM SNAPSHOT NESTE MÊS. CONFIRA A DISTRIBUIÇÃO GERAL.';return;}
@@ -640,9 +654,10 @@
       if(itemsChanged){
         const wantedIds=new Set(desiredItems.map(i=>i.id));
         for(const desired of desiredItems){
+          if(!changedIds.has(desired.id))continue;
           const actual=verifiedItems.filter(i=>i?.id===desired.id);
-          const keys=['date','slot','station','distributionId','qty'];
-          const statusOk=actual.length===1&&(String(actual[0].status??'')===String(desired.status??'')||(!hasOutcome(desired)&&hasOutcome(actual[0])));
+          const keys=['date','slot','station','distributionId','qty','drawMode','goldenBreakTime','program'];
+          const statusOk=actual.length===1&&(normalizeStatus(actual[0].status)===normalizeStatus(desired.status)||(!hasOutcome(desired)&&hasOutcome(actual[0])));
           if(actual.length!==1||!statusOk||keys.some(k=>String(actual[0][k]??'')!==String(desired[k]??''))){
             throw new Error('GRAVAÇÃO NÃO CONFERIU PARA UM PRÊMIO. VERIFIQUE NO FIREBASE ANTES DE REPETIR.');
           }
@@ -666,7 +681,8 @@
       state.months[targetMonth]=typeof firebaseNormalizeMonthValue==='function'
         ?firebaseNormalizeMonthValue(targetMonth,verifiedMonth)
         :{...verifiedMonth,items:verifiedItems,promos:rows(verifiedMonth.promos),distributions:rows(verifiedMonth.distributions)};
-      draft=snapshot();if(typeof renderProgramacao==='function')renderProgramacao();paint();
+      if(firebaseBaselineState?.months)firebaseBaselineState.months[targetMonth]=cloneJSON(state.months[targetMonth]);
+      draft=snapshot();render();paint();
       if(typeof toast==='function')toast('PROGRAMAÇÃO SALVA E CONFERIDA NO FIREBASE.');
     }catch(err){
       console.error('PROG MANUAL · SAVE',err);
@@ -680,7 +696,7 @@
     const grade=el('programGradeContainer'),mount=el('programManualMount');if(!mount||!grade)return;
     const visible=mode==='manual';grade.hidden=visible;mount.hidden=!visible;
     document.querySelectorAll('[data-jp-prog-mode]').forEach(btn=>{const active=btn.dataset.jpProgMode===mode;btn.classList.toggle('active',active);btn.setAttribute('aria-pressed',active?'true':'false');});
-    if(visible){if(!draft)draft=snapshot();paint();}
+    if(visible){if(!draft||(!busy&&!hasChanges()))draft=snapshot();paint();}
   }
   document.addEventListener('click',e=>{const btn=e.target.closest('[data-jp-prog-mode]');if(!btn)return;const next=btn.dataset.jpProgMode;if(next===mode)return;mode=next;enter();});
   const initializeManual=()=>{onEvents();el('jpManualQtyCancel')?.addEventListener('click',closeQty);el('jpManualQtyConfirm')?.addEventListener('click',confirmQty);el('jpManualQtyInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirmQty();}});};

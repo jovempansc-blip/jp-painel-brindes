@@ -5,9 +5,9 @@ const js=fs.readFileSync(path.join(root,'assets/prog-manual.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'assets/prog-manual.css'),'utf8');
 assert(admin.includes('data-jp-prog-mode="grade"')&&admin.includes('data-jp-prog-mode="manual"'));
 assert(admin.includes('id="programManualMount"')&&admin.includes('id="programGradeContainer"'));
-assert(admin.includes('src="assets/prog-manual.js?v=AV58_1_37"')); // Recurso atualizado deve vencer o cache
+assert(admin.includes('src="assets/prog-manual.js?v=JP_SYNC_20261229_1"')); // Recurso atualizado deve vencer o cache
 assert(admin.includes('href="assets/prog-manual.css?v=AV58_1_37"'));
-assert(js.includes("root.child('months').child(targetMonth).transaction"),'A gravação deve usar transação no mês');
+assert(js.includes("const monthRef=root.child('months').child(targetMonth)")&&js.includes("monthRef.transaction(applyMonth,undefined,false)"));
 assert(js.includes('const oldItems=rows(remote?.items)'),'Deve comparar gravações concorrentes');
 assert(js.includes("if(!tx?.committed)throw"),'Não deve informar sucesso sem confirmação');
 assert(js.includes("locked(item)"),'Registros confirmados não devem ser movidos');
@@ -25,3 +25,44 @@ for(const file of ['painel_pauta_estudio_jovem_pan_GITHUB_API.html','painel_paut
  assert(html.includes('studioMultiPrizeMarkup(rows,item)'),'Estúdio permite escolher diversos prêmios na hora');
 }
 console.log('PASS: UI/links locais, transação e modo manual nos dois estúdios (verificação isolada)');
+// Regressão: o RTDB omite mapas/listas vazios e pode devolver as chaves em outra ordem.
+const checks={norm:s=>s,normalizeStatus:s=>s||'PENDENTE',normalizeChannel:c=>c==='AR'?'RÁDIO':c,
+  rows:v=>Object.values(v||{}),hasOutcome:i=>!!i.winnerName};
+vm.createContext(checks);
+for(const name of ['firebaseComparableTree','sameValue','firebaseRowEqual'])
+  vm.runInContext(functionSource(admin,name),checks);
+for(const name of ['manualCanonical','manualDataEqual','manualItemView','alertCollision'])
+  vm.runInContext(functionSource(js,name),checks);
+const item={id:'a',channel:'RÁDIO',slot:'15H',status:'PENDENTE'};
+const legacy={slot:'15H',id:'a',channel:'AR'};
+assert(checks.firebaseRowEqual({...item,history:[],style:{}},legacy,'months/2026-12/items'));
+assert(!checks.firebaseRowEqual(item,{...legacy,qty:0},'months/2026-12/items'));
+const conflict=items=>checks.alertCollision([item,{...item,id:'b'}],[],{items},[],true,false,new Set(['a']));
+assert.strictEqual(conflict([legacy,{id:'b',winnerName:'TESTE'}]),'');
+assert(conflict([{...legacy,winnerName:'TESTE'}]));
+assert(conflict([{...legacy,slot:'16H'}]));
+assert(conflict([legacy,legacy]));
+assert(conflict([]));
+console.log('PASS: equivalência RTDB, edições independentes e proteção contra conflitos.');
+// Listas com lacunas não podem deslocar o destino da atualização multimês.
+const patch={};
+Object.assign(checks,{
+  clone:v=>JSON.parse(JSON.stringify(v)),distributionConflictCanonical:v=>v,
+  firebaseStateRootRef:()=>({child(path){return {
+    once:async()=>({val:()=>remote[path]}),update:async value=>Object.assign(patch,value)
+  }},update:async()=>{}}),
+  refreshFirebaseBaselineAfterSave(){},window:{firebase:{database:{ServerValue:{TIMESTAMP:1}}}}
+});
+const row={id:'alvo',title:'ANTES'},other={id:'outro',title:'MANTER'};
+const remote={'months/2026-12/distributions':[null,other,null,row],'months/2027-01/distributions':{5:row}};
+const base={currentMonth:'2026-12',months:{'2026-12':{distributions:[other,row]},'2027-01':{distributions:[row]}}};
+checks.firebaseBaselineState=base;
+const saved=checks.clone(base);
+for(const m of Object.values(saved.months))m.distributions.find(x=>x.id==='alvo').title='DEPOIS';
+for(const name of ['firebaseList','recordIdentity','collectionPlan','diffNode','applyNodeDiff','applyCollectionPlanToRows','distributionConflictSame','validateDistinctPrizeMasters','persistGranularState']){
+  vm.runInContext((name==='persistGranularState'?'async ':'')+functionSource(admin,name),checks);
+}
+checks.persistGranularState(saved).then(()=>{
+  assert.deepStrictEqual(patch,{'2026-12/distributions/3/title':'DEPOIS','2027-01/distributions/5/title':'DEPOIS'});
+  console.log('PASS: índices reais para campanha com lacunas em duas competências.');
+}).catch(e=>{console.error(e);process.exitCode=1});

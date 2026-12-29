@@ -5278,6 +5278,26 @@ function collectionPlan(baseRows,localRows){
   const deleted=[...baseMap.keys()].filter(idValue=>!localMap.has(idValue));
   return {replace:false,changes,deleted};
 }
+function validateDistinctPrizeMasters(rows){
+  const seen=new Set();
+  for(const row of rows){
+    if(!row?.prizeMasterVersion||!row.masterPrizeId)continue;
+    if(seen.has(row.masterPrizeId))throw Error('Já existe distribuição deste prêmio neste mês.');
+    seen.add(row.masterPrizeId);
+  }
+}
+// A ficha e seus sorteios pendentes devem mudar juntos, mesmo com outro operador no ar.
+async function persistLinkedPrizeMonth(ref,key,base,local){
+  const tx=await ref.transaction(current=>{
+    const next={...(current||{})};
+    for(const collection of ['distributions','items']){
+      next[collection]=applyCollectionPlanToRows(next[collection],base[collection],local[collection],`months/${key}/${collection}`);
+    }
+    validateDistinctPrizeMasters(next.distributions);
+    return next;
+  },undefined,false);
+  if(!tx?.committed)throw Error('FIREBASE NÃO CONFIRMOU A FICHA E A PROGRAMAÇÃO.');
+}
 async function persistCollectionDiff(relativePath,baseRows,localRows){
   const plan=collectionPlan(baseRows,localRows);
   if(!plan.replace && !plan.changes.length && !plan.deleted.length) return;
@@ -5287,14 +5307,7 @@ async function persistCollectionDiff(relativePath,baseRows,localRows){
   // outra sessão, a transação recusa sobrescrita; registros independentes coexistem.
   await writeRoot.child(relativePath).transaction(current=>{
     const result=applyCollectionPlanToRows(current,baseRows,localRows,relativePath);
-    if(relativePath.endsWith('/distributions')){
-      const seen=new Set();
-      for(const row of result){
-        if(!row?.prizeMasterVersion||!row.masterPrizeId)continue;
-        if(seen.has(row.masterPrizeId))throw Error('Já existe distribuição deste prêmio neste mês.');
-        seen.add(row.masterPrizeId);
-      }
-    }
+    if(relativePath.endsWith('/distributions'))validateDistinctPrizeMasters(result);
     return result;
   },undefined,false);
 }
@@ -5312,21 +5325,29 @@ function distributionConflictCanonical(record,monthKey){
   normalizePanelState(shadow,{hydrateSnapshots:false});
   return shadow.months[monthKey].distributions[0];
 }
-function distributionConflictStableValue(value){
-  if(Array.isArray(value))return value.map(distributionConflictStableValue);
-  if(value&&typeof value==='object'){
-    const sorted={};
-    Object.keys(value).sort().forEach(key=>sorted[key]=distributionConflictStableValue(value[key]));
-    return sorted;
+// O RTDB omite nós vazios e devolve mapas numéricos como listas (e vice-versa).
+// Preserve cada chave preenchida, inclusive zero, false e texto vazio.
+function firebaseComparableTree(value){
+  if(value==null)return null;
+  if(typeof value!=='object')return value;
+  const pairs=[];
+  for(const key of Object.keys(value).sort()){
+    const child=firebaseComparableTree(value[key]);
+    if(child!==null)pairs.push([key,child]);
   }
-  return value;
+  return pairs.length?pairs:null;
+}
+function firebaseRowEqual(a,b,context){
+  if(context.endsWith('/distributions'))return distributionConflictSame(a,b,context);
+  const canon=v=>context.endsWith('/items')&&v?
+    {...v,channel:normalizeChannel(v.channel),status:['PENDENTE','ENTREGUE','REALIZADO','CANCELADO','NO AR',''].includes(norm(v.status||''))?normalizeStatus(v.status):v.status}:v;
+  return sameValue(firebaseComparableTree(canon(a)),firebaseComparableTree(canon(b)));
 }
 function distributionConflictSame(left,right,context){
   const match=/months\/(\d{4}-\d{2})\/distributions$/.exec(context);
   if(!match)return sameValue(left,right);
   const monthKey=match[1];
-  return JSON.stringify(distributionConflictStableValue(distributionConflictCanonical(left,monthKey)))===
-         JSON.stringify(distributionConflictStableValue(distributionConflictCanonical(right,monthKey)));
+  return sameValue(firebaseComparableTree(distributionConflictCanonical(left,monthKey)),firebaseComparableTree(distributionConflictCanonical(right,monthKey)));
 }
 function applyCollectionPlanToRows(currentRows,baseRows,localRows,context='REGISTRO'){
   const plan=collectionPlan(baseRows,localRows);
@@ -5353,10 +5374,7 @@ function applyCollectionPlanToRows(currentRows,baseRows,localRows,context='REGIS
       if(mode!=='excluir') throw new Error(`REGISTRO REMOVIDO EM OUTRO COMPUTADOR (${context}: ${idValue}).`);
       return;
     }
-    const conflict=context.endsWith('/distributions')
-      ? (!distributionConflictSame(currentValue,baseValue,context) &&
-         !distributionConflictSame(currentValue,localValue,context))
-      : (!sameValue(currentValue,baseValue) && !sameValue(currentValue,localValue));
+    const conflict=!firebaseRowEqual(currentValue,baseValue,context)&&!firebaseRowEqual(currentValue,localValue,context);
     if(conflict){
       throw new Error(`CONFLITO DE EDIÇÃO EM ${context}: ${idValue}. ATUALIZE OS DADOS ANTES DE SALVAR.`);
     }
@@ -5383,7 +5401,7 @@ function applyKeyedObjectPlan(currentValue,baseValue,localValue,context='REGISTR
     const localEntry=local[key];
     const currentEntry=current[key];
     if(sameValue(baseEntry,localEntry)) return;
-    if(!sameValue(currentEntry,baseEntry)&&!sameValue(currentEntry,localEntry)){
+    if(!firebaseRowEqual(currentEntry,baseEntry,context)&&!firebaseRowEqual(currentEntry,localEntry,context)){
       throw new Error(`CONFLITO DE EDIÇÃO EM ${context}: ${key}. ATUALIZE OS DADOS ANTES DE SALVAR.`);
     }
     if(localEntry===undefined) delete current[key];
@@ -5450,13 +5468,17 @@ async function persistGranularState(savedSnapshot){
         const remoteRows=firebaseList(remoteSnapshot.val());
         // Checks for stale changes to the same prize before the atomic update.
         const merged=applyCollectionPlanToRows(remoteRows,previous,desired,`months/${key}/${collection}`);
+        if(collection==='distributions')validateDistinctPrizeMasters(merged);
         if(plan.replace||plan.deleted.length||plan.changes.some(change=>change.isNew)){
           patch[`${key}/${collection}`]=merged;
         }else{
           // Existing records: modify specific fields, preserving unrelated records.
           plan.changes.forEach(change=>{
-            const index=remoteRows.findIndex((row,i)=>recordIdentity(row,i)===change.id);
-            if(index<0)throw new Error(`REGISTRO DESAPARECEU EM ${key}/${collection}: ${change.id}`);
+            // firebaseList compacta lacunas. Grave na chave real, nunca na posição compactada.
+            const rawRows=remoteSnapshot.val();
+            const keys=Object.keys(rawRows||{}).filter(k=>rawRows[k]&&recordIdentity(rawRows[k],k)===change.id);
+            const index=keys[0];
+            if(keys.length!==1)throw new Error(`REGISTRO DESAPARECEU EM ${key}/${collection}: ${change.id}`);
             addDiffPaths(`${key}/${collection}/${index}`,change.diff);
           });
         }
@@ -5474,8 +5496,15 @@ async function persistGranularState(savedSnapshot){
     // FAST SYNC: meses sem alteração não entram no diff de coleções.
     if(sameValue(baseMonth,localMonth)) return;
     dirtyMonthKeys.add(key);
-    if(multiMonthAtomic)return; // committed in a single server transaction
+    if(multiMonthAtomic)return;
+    const changed=name=>{
+      const plan=collectionPlan(baseMonth[name]||[],localMonth[name]||[]);
+      return plan.replace||plan.changes.length||plan.deleted.length;
+    };
+    const linked=changed('distributions')&&changed('items');
+    if(linked)tasks.push(persistLinkedPrizeMonth(writeRoot.child('months/'+key),key,baseMonth,localMonth));
     ['items','promos','distributions'].forEach(collection=>{
+      if(linked&&collection!=='promos')return;
       const plan=collectionPlan(baseMonth[collection]||[],localMonth[collection]||[]);
       if(plan.replace||plan.changes.length||plan.deleted.length){
         tasks.push(persistCollectionDiff(`months/${key}/${collection}`,baseMonth[collection]||[],localMonth[collection]||[]));
@@ -5505,7 +5534,11 @@ async function persistGranularState(savedSnapshot){
     dirtyRootKeys.add('prizeCatalog');
     tasks.push(writeRoot.child('prizeCatalog').transaction(current=>applyKeyedObjectPlan(current||{},baseline.prizeCatalog||{},savedSnapshot.prizeCatalog||{},'CATÁLOGO DE PRÊMIOS'),undefined,false));
   }
-  if(tasks.length) await Promise.all(tasks);
+  if(tasks.length){
+    const results=await Promise.allSettled(tasks);
+    const failed=results.find(r=>r.status==='rejected');
+    if(failed)throw failed.reason;
+  }
   const metadata={
     currentMonth:savedSnapshot.currentMonth,
     updatedAt:window.firebase.database.ServerValue.TIMESTAMP,
@@ -6039,6 +6072,8 @@ async function flushFirebaseNow(label='ALTERAÇÃO',maxAttempts=4){
         throw new Error('FIREBASE AINDA NÃO CONFIRMOU A GRAVAÇÃO.');
       }catch(error){
         lastError=error;
+        // Após rollback não há mais lote a reenviar. Nunca confirme uma tentativa vazia.
+        if(!firebasePendingSave)throw error;
         if(attempt<maxAttempts) await new Promise(resolve=>setTimeout(resolve,220*attempt));
       }
     }
@@ -7910,7 +7945,7 @@ function normalizeReservationUnit(unit){
 function normalizeReservationEntries(d={}){
   const source = Array.isArray(d.reservas) ? d.reservas : (Array.isArray(d.reservations) ? d.reservations : []);
   const rows = source.map((r,idx)=>({
-    id:r.id||id('RSV'),
+    id:r.id||('LEGACY_RSV_'+idx),
     qty:num(r.qty ?? r.quantidade ?? r.total ?? r.value),
     unit:normalizeReservationUnit(r.unit ?? r.tipo ?? r.mode ?? d.ticketUnits?.reservado ?? d.ticketDefaultUnit),
     note:norm(r.note ?? r.observacao ?? r.observação ?? r.description ?? r.descricao ?? '')
@@ -13803,6 +13838,7 @@ function distributionSaveComparable(record){
     prizeType:String(r.prizeType||'brinde'),
     channels:['app','camarote','camarim','rua','ar','rs'].map(key=>num(r[key])),
     units:['app','camarote','camarim','rua','ar','rs'].map(key=>String(r.ticketUnits?.[key]||r.ticketDefaultUnit||'unit')),
+    reservations:reservationEntries(r).map(({qty,unit,note})=>({qty,unit,note})),
     ledger:distributionStockLedgerFingerprint(r.stockLedger)
   };
 }
@@ -13855,9 +13891,11 @@ async function hotfixVerifyPrizeWrite(distId){
   if(!copies.length)throw new Error('PRÊMIO NÃO ENCONTRADO APÓS SALVAR.');
   for(const {monthKey,d} of copies){
     const snapshot=await root.child('months/'+monthKey+'/distributions').once('value');
-    const found=firebaseList(snapshot.val()).find(row=>row?.id===distId);
-    if(!found||!distributionSamePersistedValue(d,found)||
-       allocated(found)!==allocated(d)||
+    const matches=firebaseList(snapshot.val()).filter(row=>row?.id===distId);
+    const found=matches.length===1?distributionConflictCanonical(matches[0],monthKey):null;
+    const expected=distributionConflictCanonical(d,monthKey);
+    if(!found||!distributionSamePersistedValue(expected,found)||
+       allocated(found)!==allocated(expected)||
        distributionStockLedgerFingerprint(found.stockLedger)!==distributionStockLedgerFingerprint(distributionStockLedger(distId))){
       throw new Error('GRAVAÇÃO NÃO CONFERIU COM O FIREBASE NO MÊS '+monthKey+'. VERIFIQUE ANTES DE REPETIR.');
     }
@@ -14037,7 +14075,7 @@ async function saveDistributionFromForm(generate=false){
   window.JPDistEditor?.status('saved','ALTERAÇÃO SALVA E CONFERIDA NO FIREBASE.');
   // Atualiza todos os indicadores da distribuição e a fonte usada na programação.
   renderDistribuicao();
-  if(typeof JPManualProgram!=='undefined' && typeof JPManualProgram.render==='function')JPManualProgram.render();
+  window.JPManual?.refreshIfOpen();
   closeDrawer('distDrawer');
   render();
   if(generate){
@@ -15895,7 +15933,7 @@ window.addEventListener('focus',()=>{if(!firebaseConnected||!firebaseServerLoade
 <!-- AV-57.6.6.16 · PROGRAMAÇÃO COM ARRASTE + BOTÕES UNIFICADOS + SAVE PROMO EXPLÍCITO -->
 <script src="assets/distribution-unprogram-ui.js?v=AV58_1_10"></script>
 <div class="jpManualDialog" id="jpManualQtyDialog" hidden><section class="jpManualDialogCard" role="dialog" aria-modal="true" aria-labelledby="jpManualQtyTitle"><h3 id="jpManualQtyTitle">PROGRAMAR PRÊMIO</h3><p id="jpManualQtyHint">DEFINA A QUANTIDADE.</p><label for="jpManualQtyInput">QUANTIDADE A PROGRAMAR</label><input type="number" id="jpManualQtyInput" min="1" step="1" value="1"><div class="jpManualDialogActions"><button type="button" id="jpManualQtyCancel" class="jpManualBtn">CANCELAR</button><button type="button" id="jpManualQtyConfirm" class="jpManualBtn primary">ADICIONAR</button></div></section></div>
-<script src="assets/prog-manual.js?v=JP_GOLDEN_BREAK_QA_20261222"></script>
+<script src="assets/prog-manual.js?v=JP_SYNC_20261229_1"></script>
 <script src="assets/jp-promo-externa-core.js?v=AV58_1_44_IMPL_HML_20261111"></script>
 <script src="assets/jp-promo-externa-firebase.js?v=AV58_HOTFIX_EXT_ACTIONS_20261113"></script>
 <script src="assets/jp-promo-externa-main.js?v=AV58_HOTFIX_EXT_ACTIONS_20261113"></script>
