@@ -4016,6 +4016,7 @@ body.programDragActive #view-programacao .programCard.programDropCardTarget{outl
 <link rel="stylesheet" href="assets/operacoes-topo.css?v=03">
 <link rel="stylesheet" href="assets/distribuicao-topo.css?v=01">
 <link rel="stylesheet" href="assets/distribuicao-tabelas.css?v=unica1">
+<link rel="stylesheet" href="assets/grade-semanal.css?v=01">
 </head>
 <body>
 <div class="wrap">
@@ -9274,6 +9275,16 @@ function jpBoardSlotInfo(i){
   const shared=others.length===1&&jpBoardSlotCanAdd(i,others);
   return {conflicts:shared?[]:others,shared,index:group.findIndex(o=>o.id===i.id)+1};
 }
+// Só a apresentação usa HH H MM. A grade operacional mantém o slot original.
+function weeklyTimeLabel(item){
+  const raw=item.drawMode==='golden-break'&&item.goldenBreakTime||item.slot||'';
+  const match=String(raw).trim().match(/^([01]?\d|2[0-3])(?:[H:]([0-5]\d)?)?$/i);
+  return match?match[1].padStart(2,'0')+'H'+(match[2]||'00'):String(raw);
+}
+function weeklyTimeOrder(item){
+  const parts=weeklyTimeLabel(item).split('H');
+  return parts.length===2?Number(parts[0])*60+Number(parts[1]):slotOrder(item.slot)*60;
+}
 function renderProgramCard(i){
   const d=distributionForProgramItem(i);
   const resolvedProgram=programFromSchedule(i.date,i.slot,itemStation(i))||norm(i.program||'');
@@ -9290,12 +9301,12 @@ function renderProgramCard(i){
   const movable=!jpIsGolden(i)&&!['REALIZADO','CANCELADO'].includes(itemEffectiveStatus(i))&&i.sourceType!=='promo-result'&&normalizeChannel(i.channel)==='RÁDIO';
   const effectiveStatus=itemEffectiveStatus(i);
   const cardState=radioConflict.length?'hasRadioConflict':rotationConflict.length?'hasRotationRepeat':effectiveStatus==='REALIZADO'?'isRealized':effectiveStatus==='CANCELADO'?'isCancelled':'isScheduled';
-  return `<article class="programCard ${cardState} ${i.sourceType==='promo-result'?'isPromoResult':''}" data-program-item-id="${esc(i.id)}" data-distribution-id="${esc(i.distributionId||'')}" data-drop-date="${esc(i.date||'')}" data-drop-slot="${esc(normalizeSlot(i.slot)||'')}" data-drop-period="${esc(periodKey(i.slot))}">
-    <div class="programTime programDragHandle ${movable?'isMovable':'isLocked'}" ${movable?`data-drag-item-id="${esc(i.id)}" draggable="true" tabindex="0" title="ARRASTE O HORÁRIO PARA MOVER · BOTÃO DIREITO PARA DEFINIR HORÁRIO"`:'draggable="false" title="ITEM BLOQUEADO PARA MOVIMENTAÇÃO"'}>${esc(jpIsGolden(i)?i.goldenBreakTime:i.slot||'')}</div>
+  return `<article class="programCard ${i.drawMode==='golden-break'?'weeklyGolden':''} ${cardState} ${i.sourceType==='promo-result'?'isPromoResult':''}" data-program-item-id="${esc(i.id)}" data-distribution-id="${esc(i.distributionId||'')}" data-drop-date="${esc(i.date||'')}" data-drop-slot="${esc(normalizeSlot(i.slot)||'')}" data-drop-period="${esc(periodKey(i.slot))}">
+    <div class="programTime programDragHandle ${movable?'isMovable':'isLocked'}" ${movable?`data-drag-item-id="${esc(i.id)}" draggable="true" tabindex="0" title="ARRASTE O HORÁRIO PARA MOVER · BOTÃO DIREITO PARA DEFINIR HORÁRIO"`:'draggable="false" title="ITEM BLOQUEADO PARA MOVIMENTAÇÃO"'}>${esc(weeklyTimeLabel(i))}</div>
     <div class="programInfo">
       <strong title="${esc(cardTitle)}">${esc(cardTitle)}</strong>
       <em title="${esc(cardSubtitle)}">${esc(cardSubtitle)}</em>
-      <div class="programMeta"><span class="badge dark">${esc(stationLabel(itemStation(i)))}</span>${statusBadge(i.status,i)}${jpIsGolden(i)?'<span class="badge" style="background:#191c21;color:#e1bf7e">ϟ GOLDEN BREAK</span>':''}${promoResultBadge}${radioConflictBadge}${rotationInfo}<span class="programQtyInline">QUANTIDADE <strong>${num(i.qty)}</strong></span></div>
+      <div class="programMeta"><span class="badge dark">${esc(stationLabel(itemStation(i)))}</span>${statusBadge(i.status,i)}${jpIsGolden(i)?'<span class="badge weeklyGoldenTag">ϟ Golden Break</span>':''}${promoResultBadge}${radioConflictBadge}${rotationInfo}<span class="programQtyInline">Qtd. <strong>${num(i.qty)}</strong></span></div>
       ${conflictNote}
     </div>
     <div class="programSide">
@@ -9315,7 +9326,7 @@ function renderProgramacao(){
   if(!dates.length&&selectedWeek)dates=weekDatesForLabel(selectedWeek);
   board.innerHTML=dates.map(date=>{
     const byPeriod={manha:[],tarde:[],noite:[]};
-    rows.filter(i=>i.date===date).sort((a,b)=>slotOrder(a.slot)-slotOrder(b.slot)).forEach(i=>byPeriod[periodKey(i.slot)].push(i));
+    rows.filter(i=>i.date===date).sort((a,b)=>weeklyTimeOrder(a)-weeklyTimeOrder(b)||Number(a.drawMode==='golden-break')-Number(b.drawMode==='golden-break')).forEach(i=>byPeriod[periodKey(i.slot)].push(i));
     const renderPeriod=key=>`<section class="periodCell programPeriodLane ${key}" data-drop-date="${esc(date)}" data-drop-period="${esc(key)}"><div class="programPeriodLabel"><span class="periodIcon">${periodIcon(key)}</span><div><strong>${periodLabel(key)}</strong><small>${key==='manha'?'08H ÀS 12H':key==='tarde'?'15H ÀS 18H':'20H ÀS 21H'}</small></div></div><div class="periodItems">${byPeriod[key].length?byPeriod[key].map(renderProgramCard).join(''):'<div class="periodEmpty">SEM ITEM NESTE PERÍODO</div>'}</div></section>`;
     const dayTotal=byPeriod.manha.length+byPeriod.tarde.length+byPeriod.noite.length;
     return `<article class="programDayBlock"><div class="programDateBar"><div><strong>${esc(formatBR(date))}</strong><span>${esc(dayName(date))}</span></div><small>${dayTotal} ${dayTotal===1?'ITEM':'ITENS'}</small></div>${renderPeriod('manha')}${renderPeriod('tarde')}${renderPeriod('noite')}</article>`;
