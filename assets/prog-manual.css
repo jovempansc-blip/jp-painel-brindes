@@ -136,3 +136,35 @@
 /* AV58.1.36 · Crédito confirmado de SOBRA com ordenação por saldo. */
 #programManualMount .jpManualStockRow .counts .jpManualReturnCredit{color:#ad6d18;font-weight:900;font-size:9px}
 #programManualMount .jpManualStockRow .counts b.jpManualBalanceAvailable{color:#137b4b}
+
+/* Lista de materiais com cabeçalho fixo e ajuda sob demanda */
+.jpManualAvailablePane .jpManualStockHead{padding:6px 12px;border:0;font-size:11px}
+.jpManualStockHead .jpHelpBtn,#jpStockHelp button{background:transparent;border:0;color:#51627b;font:700 12px var(--font);cursor:pointer;padding:5px;text-transform:none}
+.jpManualStockHead .jpHelpBtn:hover{color:#b40032}
+#jpStockHelp{box-sizing:border-box;inset:0;margin:auto;width:min(380px,92vw);max-height:85dvh;overflow:auto;padding:16px 20px;border:1px solid #dfe6ee;border-radius:16px;background:white;color:#32455d;font:500 14px/1.5 var(--font);text-transform:none;box-shadow:0 10px 40px #10244222}
+#jpStockHelp::backdrop{background:#15263e44}
+#jpStockHelp div{display:flex;justify-content:space-between;align-items:center}
+#jpStockHelp button{font-size:21px;line-height:1}
+#jpStockHelp p{margin:10px 0}
+.jpManualAvailablePane .jpManualTabs{padding:0 10px;border:0}
+.jpManualAvailablePane .jpManualTabs button{min-height:32px;padding:4px 2px}
+.jpManualAvailablePane .jpManualStockGroup.singleTab{padding:7px 9px 3px;border:0}
+.jpManualAvailablePane input.jpManualSearch{height:32px;min-height:32px;margin:0 0 7px;padding:5px 10px;font-size:11px}
+.jpManualAvailablePane .jpManualStockRow{min-height:46px;padding:6px 6px;gap:2px 6px;margin-bottom:5px;border-radius:9px;grid-template-columns:14px minmax(0,1fr) auto}
+.jpManualStockRow>div:nth-child(2){display:contents}
+.jpManualStockRow .dragDots{grid-row:1/3}
+.jpManualStockRow strong{grid-column:2/4;font-size:12px;overflow-wrap:anywhere}
+.jpManualStockRow small{grid-column:2;font-size:9px;line-height:1.3;margin:0;color:#617087}
+.jpManualStockRow .counts{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:3px 7px;font-size:10px;line-height:1.3}
+.jpManualStockRow .counts>*{white-space:nowrap}
+.jpManualStockRow .counts .countTotal{color:#617087}
+.jpManualStockRow .counts b.jpManualBalanceAvailable{background:#eaf8f2;padding:2px 5px;border-radius:5px}
+.jpManualAvailablePane{container-type:inline-size}
+@container (max-width:390px){
+ .jpManualStockRow .counts{grid-column:2/4;justify-content:flex-start}
+ .jpManualStockRow small{grid-column:2/4}
+ .jpManualStockRow .dragDots{grid-row:1/4}
+}
+@media(min-width:851px){
+ #programManualMount .jpManualShell{height:max(380px,calc(100dvh - 172px))}
+}
