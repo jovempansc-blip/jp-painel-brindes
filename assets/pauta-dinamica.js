@@ -26,14 +26,14 @@ function tabs(group,item){
   const btn=node('button','jpSlot'),clock=timeToHHMM(row.slot).replace(':','h');
   const count=existingWinnerNames(row).length,capacity=Math.max(1,Number(row.winnerCapacity||row.qty||1)||1);
   const done=count>=capacity;
-  const status=done?'Confirmado':count?'Parcial '+count+' de '+capacity:'Pendente';
+  const status=row.broadcastMode?'Sem sorteio':done?'Confirmado':count?'Parcial '+count+' de '+capacity:'Pendente';
   const {full:label,short}=labels[index];
   const caption=labels.some((x,i)=>i!==index&&x.short===short)?label:short;
   btn.type='button';btn.dataset.slotMs=String(itemDateTime(row).getTime());btn.dataset.studioSelectPrize=row.id;btn.setAttribute('aria-pressed',String(row.id===item.id));
   btn.title=clock+' · '+label+' · '+status;btn.setAttribute('aria-label',btn.title);
   const mark=node('span',done?'jpChecked':'jpWaiting');
   if(done)mark.innerHTML=icon('ok');else if(count)mark.textContent=count+'/'+capacity;
-  btn.append(node('b','',clock),node('span','jpSlotName',caption),mark);nav.append(btn);
+  btn.append(node('b','',clock),node('span','jpSlotName',caption),row.broadcastMode?node('b','',row.broadcastMode==='recording'?'GRAVADA':'DIVULGAÇÃO'):mark);nav.append(btn);
  }
  return nav.outerHTML;
 }

@@ -27,6 +27,7 @@
     return date.getTime();
   }
   function isEligible(item,promo) {
+    if(item?.broadcastMode)return false;
     if(!item || !item.date || !item.slot || !Number.isFinite(resultTime(item)))return false;
     if(typeof studioConsultOtherDate==='function' && studioConsultOtherDate())return false;
     if(promo) {

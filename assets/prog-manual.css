@@ -181,3 +181,13 @@
 .jpManualStockRow.jpPrizeLine.disabled{opacity:1;background:#fafbfc}
 .jpPrizeLine.disabled .jpPrizeQty,.jpPrizeLine.disabled .jpPrizeCopy strong,.jpPrizeLine.disabled .jpPrizeCopy small{color:#707d8e}
 .jpPrizeLine:focus-visible{outline:2px solid #a90937;outline-offset:-2px}
+#jpManualQtyDialog .jpManualDialogCard{max-height:92dvh;overflow-y:auto;padding:20px}
+#jpManualQtyDialog [hidden]{display:none!important}
+#jpManualQtyDialog select,#jpManualQtyDialog input{width:100%;min-height:36px;padding:8px 10px;border:1px solid #d7dfe9;background:white;border-radius:9px;color:#16273e;font:600 13px var(--font);text-transform:none}
+.jpRecChoice{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:10px}
+#jpManualQtyDialog .jpRecChoice select{width:90px}
+#jpManualQtyDialog .jpRecChoice label{margin:0}
+#jpManualQtyDialog #jpRecBalance{padding:9px 12px;border-radius:8px;background:#eaf8f2;color:#067654;font:700 13px var(--font);text-transform:none}
+#jpManualQtyDialog #jpRecBalance.debit,.jpManualEntry.jpRecCard,.programCard.jpRecCard{background:#fff8e9;border-color:#edd59b;color:#814a00}
+.jpManualEntry.jpRecCard small{white-space:normal;overflow-wrap:anywhere;color:#814a00}
+#jpManualQtyConfirm.jpManualBtn.primary{color:white}

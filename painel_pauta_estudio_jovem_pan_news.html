@@ -2316,7 +2316,7 @@ tbody tr:focus-within td{background:#fff8fa}
 <link rel="stylesheet" href="assets/paineis.css">
 <link rel="stylesheet" href="assets/estudio-leitura.css?v=29a">
 <script src="assets/sorteio-antecipado.js?v=1"></script>
-<script src="assets/pauta-dinamica.js?v=29a"></script>
+<script src="assets/pauta-dinamica.js?v=JP_ROTEIRO_3012"></script>
 <link rel="stylesheet" href="assets/ganhador-compacto.css?v=1">
 </head>
 <body class="jp news">
@@ -2627,7 +2627,7 @@ function newsPromoPool(date=''){
   const rows=[...map.values()];return date?rows.filter(row=>studioMaterialInForce(row,date)):rows;
 }
 
-function studioPublishedPrizeItems(){return newsConsolidatedCollection('items');}
+function studioPublishedPrizeItems(){return newsConsolidatedCollection('items').concat(Object.values(state.months||{}).flatMap(m=>Object.values(m?.recordedActions||{}).filter(i=>i?.broadcastMode&&i.radioDebit===false)));}
 function pad(n){return String(n).padStart(2,'0');}
 function formatBR(iso){if(!iso)return'';const [y,m,d]=String(iso).split('-');return y&&m&&d?`${d}/${m}/${y}`:iso;}
 function slotParts(slot){
@@ -3287,6 +3287,7 @@ async function commitNewsOutcomeAtomicV56({expectedDraw,drawDate,collection,reco
       const index=rows.findIndex(row=>row?.id===recordId);
       if(index<0){missing=true;return;}
       const row=rows[index];
+      if(collection==='items'&&row.broadcastMode)throw Object.assign(new Error('AÇÃO SEM SORTEIO. REABRA A GRADE.'),{retryable:false});
       if(expectedDraw&&drawSignature(row)!==expectedDraw)throw Object.assign(new Error('O PRÊMIO OU RESULTADO MUDOU. REABRA A PROGRAMAÇÃO.'),{retryable:false});
       if(!expectedDraw&&collection==='items'&&upper(row.status)==='REALIZADO'&&upper(row.winnerName||''))duplicate=true;
       if(collection==='promos'&&occurrenceKey&&Array.isArray(row.resultWinnersByHour?.[occurrenceKey])&&row.resultWinnersByHour[occurrenceKey].length)duplicate=true;
@@ -3657,6 +3658,7 @@ function removeWinnerInput(index){
   renderWinnerInputs(values);
 }
 function openWinnerModal(){
+  if(currentDisplayItem?.broadcastMode||currentItemRecord()?.broadcastMode)return;
   if(studioConsultOtherDate()&&!futureDraw(currentItemRecord()))return;
   const item=currentItemRecord();
   if(!item) return;
@@ -3668,6 +3670,7 @@ function closeWinnerModal(){
   $('winnerModal').classList.remove('show');
 }
 async function saveWinner(){
+  if(currentDisplayItem?.broadcastMode||currentItemRecord()?.broadcastMode)return;
   if(!drawReady())return;
   const expectedDraw=futureDraft;
   const button=$('saveWinnerBtn');if(button?.dataset.busy==='1')return;const item=currentItemRecord();if(!item)return;const names=Array.from(document.querySelectorAll('.winnerNameField')).map(input=>upper(input.value)).filter(Boolean);if(!names.length){document.querySelector('.winnerNameField')?.focus();return;}const max=winnerCapacity(item);if(names.length>max){alert(`ESTE HORÁRIO PERMITE NO MÁXIMO ${max} GANHADOR(ES).`);return;}
@@ -3802,9 +3805,9 @@ function render(){
       <div class="emptyStudioBox"><strong>SEM PAUTA PARA ESTE HORÁRIO</strong><span>NENHUM PRÊMIO, PROMOÇÃO OU MERCHAN CADASTRADO PARA ${manual?'ESTA DATA E HORÁRIO':'AGORA'}.</span></div>
     ` : `
       <div class="titleBox"><h1 class="title" style="${inlineTextStyle(itemTitleStyle(item),'title')}">${esc(itemTitle(item))}</h1></div>
-      ${futureLabel(item)}<div class="descBox"><p class="desc" style="${inlineTextStyle(itemDescStyle(item),'desc')}">${esc(itemDesc(item))}</p></div>
-      ${winnerBlock}
-      <div class="pautaActions"><button class="winnerBtn" id="markWinnerBtn" type="button" aria-label="${item.winnerName ? 'EDITAR GANHADOR' : 'INDICAR GANHADOR'}" title="${item.winnerName ? 'EDITAR GANHADOR' : 'INDICAR GANHADOR'}"><span class="trophy">🏆</span></button></div>
+      ${item.broadcastMode?`<div role="status" style="margin:14px auto 6px;width:fit-content;padding:7px 15px;border-radius:18px;color:#884800;background:#fff3d9;font:800 15px Inter,Arial">${item.broadcastMode==='recording'?'AÇÃO GRAVADA':'DIVULGAÇÃO'} · SEM SORTEIO</div>`:futureLabel(item)}<div class="descBox"><p class="desc" style="${inlineTextStyle(itemDescStyle(item),'desc')}">${esc(itemDesc(item))}</p></div>
+      ${item.broadcastMode?(item.characterName?`<div style="background:#f3f6fa;border-radius:12px;margin:15px auto;padding:12px 24px;width:fit-content;max-width:95%;overflow-wrap:anywhere;text-align:center"><div style="font:750 12px Inter,Arial;letter-spacing:1px;color:#526581">PERSONAGEM FICTÍCIO</div><strong style="font:850 23px Inter,Arial;color:#14293d">${esc(upper(item.characterName))}</strong></div>`:''):`      ${winnerBlock}
+      <div class="pautaActions"><button class="winnerBtn" id="markWinnerBtn" type="button" aria-label="${item.winnerName ? 'EDITAR GANHADOR' : 'INDICAR GANHADOR'}" title="${item.winnerName ? 'EDITAR GANHADOR' : 'INDICAR GANHADOR'}"><span class="trophy">🏆</span></button></div>`}
     `;
   $('pautaPanel').innerHTML=`
     <div class="studioLayoutShell"><div class="studioMainColumn">

@@ -118,7 +118,7 @@
       if(hasExportMetadata(original)||hasExportMetadata(scope.winnerBank))throw new Error('METADADOS ESPECIAIS NO REGISTRO. GRAVAÇÃO BLOQUEADA PARA PRESERVAÇÃO.');
       const next=applyMonth(cloneJSON(original));
       if(!next)return {committed:false};
-      const allowed=new Set(['items','promos','manualProgramHistory']);
+      const allowed=new Set(['items','promos','manualProgramHistory','recordedActions']);
       for(const k of new Set([...Object.keys(original),...Object.keys(next)])){
         if(!allowed.has(k)&&!manualDataEqual(original[k],next[k]))throw new Error('ALTERAÇÃO FORA DO ESCOPO. GRAVAÇÃO BLOQUEADA.');
       }
@@ -182,7 +182,31 @@
     // AV58.1.36: ordens calculadas no stockRows (saldo e título cadastrado).
     return [...candidate.values()].map(d=>monthDistribution(d,monthKey)||d);
   }
-  function sourceDayItems(){return rows(state.months?.[date.slice(0,7)]?.items).filter(i=>i.date===date&&itemStation(i)===station&&liveItem(i)).map(cloneJSON);}
+  // Sem baixa fica fora de items, a fonte de estoque, resultados e recepção.
+  function freeRecording(i){return !!i?.broadcastMode && i.radioDebit===false;}
+  const scheduled=m=>[...rows(m?.items),...rows(m?.recordedActions).filter(freeRecording)];
+  function refreshRecording(){
+    const mode=el('jpRecMode').value,recorded=mode!=='normal',charge=el('jpRecDebit').value==='yes';
+    el('jpRecExtra').hidden=!recorded;
+    el('jpRecPerson').hidden=mode!=='recording';
+    if(!pending)return;
+    const amount=Number(el('jpManualQtyInput').value),left=pending.limit;
+    el('jpRecBalance').textContent='Saldo de rádio  ·  '+left+' → '+(charge?left-amount:left)+(charge?'  ·  Com baixa':'  ·  Sem baixa');
+    el('jpRecBalance').classList.toggle('debit',charge);
+    el('jpManualQtyInput').max=String(recorded&&!charge?Number.MAX_SAFE_INTEGER:left);
+  }
+  function setupRecording(d,item){
+    const enabled=!pending.retroactive&&!goldenKey(pending.to)&&(!item||(!hasReuse(item)&&item.sourceType!=='promo-result'&&!hasOutcome(item)));
+    pending.limit=balance(d)+(item&&!freeRecording(item)?qty(item.qty):0);
+    el('jpRecOptions').hidden=!enabled;
+    el('jpRecMode').value=enabled&&item?.broadcastMode||'normal';
+    el('jpRecName').value=item?.characterName||'';
+    el('jpRecDebit').value=item?.radioDebit?'yes':'no';
+    el('jpManualQtyInput').value=item?.qty||1;
+    el('jpManualQtyConfirm').textContent=item?'APLICAR':'ADICIONAR';
+    refreshRecording();
+  }
+  function sourceDayItems(){return scheduled(state.months?.[date.slice(0,7)]).filter(i=>i.date===date&&itemStation(i)===station&&liveItem(i)).map(cloneJSON);}
   function manualSlots(p){return rows(p?.manualReadAssignments).filter(a=>a.date===date&&sameStation(a.station||p.station||'JP1017',station));}
   function pautaAlreadyRead(promoId,plannedSlot){
     const p=promoPool().find(p=>p.id===promoId);if(!p)return false;
@@ -210,7 +234,7 @@
     const seenOther=new Set();Object.values(state.months||{}).forEach((m)=>rows(m?.items).forEach(i=>{
       if(i?.distributionId===d.id&&String(i.date||'').slice(0,7)===month&&i.date!==date&&liveItem(i)&&!seenOther.has(i.id)){seenOther.add(i.id);count+=qty(i.qty);}
     }));
-    draft.items.filter(i=>i.distributionId===d.id&&liveItem(i)).forEach(i=>count+=qty(i.qty));
+    draft.items.filter(i=>!freeRecording(i)&&i.distributionId===d.id&&liveItem(i)).forEach(i=>count+=qty(i.qty));
     return count;
   }
   // AV58.1.37: a Distribuição e a PROG MANUAL consomem a mesma regra.
@@ -234,7 +258,7 @@
     const pautas=goldenKey(s)?[]:draft.pautas.filter(p=>slot(p.slot)===s);
     return [...entries.map(i=>{
       const d=prizes().find(d=>d.id===i.distributionId),title=i.title||i.prize||distributionLabel(d)||'PRÊMIO';
-      return `<div class="jpManualEntry ${jpIsGolden(i)?'jpGoldenManualCard':''}" data-card="${clean(i.id)}" draggable="${!locked(i)}" data-drag-type="item" data-drag-id="${clean(i.id)}"><span class="icon">${jpIsGolden(i)?'ϟ':'♔'}</span><div><strong>${clean(title)}</strong><small>${jpIsGolden(i)?'GOLDEN BREAK':'PRÊMIO'} · ${qty(i.qty)} ${qty(i.qty)===1?'UNIDADE':'UNIDADES'} · ${clean(manualPrizeStatus(i))}</small></div><div class="jpManualEntryActions"><button type="button" data-edit-qty="${clean(i.id)}" ${locked(i)?'disabled':''} aria-label="EDITAR QUANTIDADE">QTD</button><button type="button" data-remove-item="${clean(i.id)}" ${canRemove(i)?'':'disabled'} aria-label="REMOVER PRÊMIO">×</button></div></div>`;
+      return `<div class="jpManualEntry ${i.broadcastMode?'jpRecCard':''} ${jpIsGolden(i)?'jpGoldenManualCard':''}" data-card="${clean(i.id)}" draggable="${!locked(i)}" data-drag-type="item" data-drag-id="${clean(i.id)}"><span class="icon">${jpIsGolden(i)?'ϟ':'♔'}</span><div><strong>${clean(title)}</strong><small>${i.broadcastMode?clean((i.broadcastMode==='recording'?'GRAVADA':'DIVULGAÇÃO')+' · '+(i.radioDebit?'COM':'SEM')+' BAIXA'+(i.characterName?' · PERSONAGEM FICTÍCIO: '+i.characterName:'')):(jpIsGolden(i)?'GOLDEN BREAK':'PRÊMIO')} · ${qty(i.qty)} ${qty(i.qty)===1?'UNIDADE':'UNIDADES'}${i.broadcastMode?'':' · '+clean(manualPrizeStatus(i))}</small></div><div class="jpManualEntryActions"><button type="button" data-edit-qty="${clean(i.id)}" ${locked(i)?'disabled':''} aria-label="Editar quantidade e modalidade" title="Editar quantidade e modalidade">✎</button><button type="button" data-remove-item="${clean(i.id)}" ${canRemove(i)?'':'disabled'} aria-label="REMOVER PRÊMIO">×</button></div></div>`;
     }),...pautas.map(p=>{
       const promo=promoPool().find(x=>x.id===p.promoId);return `<div class="jpManualEntry pauta" data-card="${clean(p.key)}" draggable="${!pautaAlreadyRead(p.promoId,p.slot)}" data-drag-type="assigned-pauta" data-drag-id="${clean(p.key)}"><span class="icon">♧</span><div><strong>${clean(promo?.name||promo?.title||'PAUTA')}</strong><small>${['merchan','merchandising'].includes(String(promo?.kind||'').toLowerCase())?'MERCHAN':'PAUTA PROMOCIONAL'} · LEITURA MANUAL</small></div><button type="button" data-remove-pauta="${clean(p.key)}" ${pautaAlreadyRead(p.promoId,p.slot)?'disabled':''} aria-label="REMOVER PAUTA">×</button></div>`;
     })].join('');
@@ -333,6 +357,7 @@
     }
     if(type==='item'){
       const item=draft.items.find(i=>i.id===idValue);if(!item||locked(item))return reject('ITEM REALIZADO OU BLOQUEADO NÃO PODE SER MOVIDO.');
+      if(item.broadcastMode&&goldenKey(to))return reject('AÇÃO SEM SORTEIO NÃO PODE VIRAR GOLDEN BREAK.');
       if(!canPlacePrize(item,to,item.id))return reject('MÁXIMO DE DOIS PRÊMIOS DISTINTOS NO MESMO HORÁRIO.');
       item.slot=targetAnchor(to);item.program=targetProgram(to);if(goldenKey(to)){item.drawMode='golden-break';item.goldenBreakTime=targetTitle(to);}else{delete item.drawMode;delete item.goldenBreakTime;}item.updatedAt=new Date().toISOString();item.manualOverride=true;paint();return true;
     }
@@ -343,19 +368,24 @@
     }
     return false;
   }
-  function showQtyDialog(d){
+  function showQtyDialog(d,item){
     const dlg=el('jpManualQtyDialog');if(!dlg)return;
     el('jpManualQtyTitle').textContent=`PROGRAMAR · ${distributionLabel(d)}`;
     el('jpManualQtyHint').textContent=`HORÁRIO ${goldenKey(pending.to)?'GOLDEN BREAK '+targetTitle(pending.to):pending.to} · SALDO ${balance(d)} ${distributionDeliveryUnit(d)==='pair'?'PARES':'UNIDADES'} NO CANAL RÁDIO`;
-    el('jpManualQtyInput').max=String(balance(d));el('jpManualQtyInput').value='1';if(pending?.retroactive)el('jpManualQtyHint').textContent+=' · REGULARIZAÇÃO DE '+countryDate(date)+'. MOTIVO OBRIGATÓRIO. ESTE CADASTRO NÃO REGISTRA GANHADOR.';dlg.hidden=false;el('jpManualQtyInput').focus();
+    el('jpManualQtyInput').max=String(balance(d));el('jpManualQtyInput').value='1';if(pending?.retroactive)el('jpManualQtyHint').textContent+=' · REGULARIZAÇÃO DE '+countryDate(date)+'. MOTIVO OBRIGATÓRIO. ESTE CADASTRO NÃO REGISTRA GANHADOR.';setupRecording(d,item);dlg.hidden=false;el('jpManualQtyInput').focus();
   }
   function closeQty(){el('jpManualQtyDialog').hidden=true;pending=null;}
   function confirmQty(){
     if(busy||!pending)return;
-    const d=prizes().find(x=>x.id===pending.idValue),amount=Number(el('jpManualQtyInput').value),max=d?balance(d):0;
-    if(!Number.isSafeInteger(amount)||amount<1||amount>max)return reject(`INFORME UMA QUANTIDADE ENTRE 1 E ${max}.`);
+    const d=prizes().find(x=>x.id===pending.idValue),amount=Number(el('jpManualQtyInput').value),max=pending.limit;
+    const editing=pending.editId?draft.items.find(i=>i.id===pending.editId):null;
+    if(!d||(pending.editId&&(!editing||locked(editing))))return reject('REABRA A PROGRAMAÇÃO.');
+    const mode=el('jpRecOptions').hidden?'normal':el('jpRecMode').value;
+    const charge=mode==='normal'||el('jpRecDebit').value==='yes';
+    const meta=mode==='normal'?{}:{broadcastMode:mode,radioDebit:charge,characterName:mode==='recording'?el('jpRecName').value.trim():''};
+    if(!Number.isSafeInteger(amount)||amount<1||(charge&&amount>max))return reject(`INFORME UMA QUANTIDADE ENTRE 1 E ${max}.`);
     if(goldenKey(pending.to)&&(!targetAllowed(pending.to)||!goldenFuture(pending.to)))return reject('GOLDEN BREAK: HORÁRIO NÃO ESTÁ MAIS DISPONÍVEL.');
-    if(!d||!canPlacePrize({distributionId:d.id,title:prizeTitle(d)},pending.to))return reject(goldenKey(pending.to)?'GOLDEN BREAK JÁ OCUPADO.':'MÁXIMO DE DOIS PRÊMIOS DISTINTOS NO MESMO HORÁRIO.');
+    if(!d||!canPlacePrize({distributionId:d.id,title:prizeTitle(d)},pending.to,pending.editId))return reject(goldenKey(pending.to)?'GOLDEN BREAK JÁ OCUPADO.':'MÁXIMO DE DOIS PRÊMIOS DISTINTOS NO MESMO HORÁRIO.');
     let retroReason='';
     if(pending.retroactive){
       if(date>iso())return reject('REGULARIZAÇÃO RETROATIVA EXIGE DATA OU HORÁRIO JÁ PASSADO.');
@@ -366,7 +396,12 @@
       if(!window.confirm('REGULARIZAR O PRÊMIO EM '+countryDate(date)+' ÀS '+pending.to+'?\n\nESTE LANÇAMENTO NÃO REALIZA SORTEIOS, NÃO ATRIBUI GANHADORES E NÃO ALTERA RESULTADOS EXISTENTES. DEPOIS DE SALVAR, CONFIRA O HISTÓRICO PELO FLUXO OFICIAL DO ESTÚDIO.'))return;
     }
     const stamp=new Date().toISOString();
-    draft.items.push({id:`BRMAN_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,9)}`,date,day:dayName(date),week:weekLabel(date),slot:targetAnchor(pending.to),station,program:targetProgram(pending.to),...(goldenKey(pending.to)?{drawMode:'golden-break',goldenBreakTime:targetTitle(pending.to)}:{}),distributionId:d.id,prize:d.prize||distributionLabel(d),title:d.title||distributionLabel(d),description:d.description||'',qty:amount,channel:'RÁDIO',status:'PENDENTE',sourceType:'manual',manualOverride:true,manualCreated:true,manualRetroactive:!!pending.retroactive,manualRetroactiveReason:retroReason,manualRetroactiveRegisteredAt:pending.retroactive?stamp:'',createdAt:stamp,updatedAt:stamp});
+    if(editing){
+      delete editing.broadcastMode;delete editing.characterName;delete editing.radioDebit;
+      Object.assign(editing,meta,{qty:amount,updatedAt:stamp,manualOverride:true});
+      closeQty();paint();return;
+    }
+    draft.items.push({...meta,id:`BRMAN_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,9)}`,date,day:dayName(date),week:weekLabel(date),slot:targetAnchor(pending.to),station,program:targetProgram(pending.to),...(goldenKey(pending.to)?{drawMode:'golden-break',goldenBreakTime:targetTitle(pending.to)}:{}),distributionId:d.id,prize:d.prize||distributionLabel(d),title:d.title||distributionLabel(d),description:d.description||'',qty:amount,channel:'RÁDIO',status:'PENDENTE',sourceType:'manual',manualOverride:true,manualCreated:true,manualRetroactive:!!pending.retroactive,manualRetroactiveReason:retroReason,manualRetroactiveRegisteredAt:pending.retroactive?stamp:'',createdAt:stamp,updatedAt:stamp});
     closeQty();paint();
   }
   function onEvents(){
@@ -409,10 +444,8 @@
       if(editQty){
         const i=draft.items.find(i=>i.id===editQty.dataset.editQty);if(!i||locked(i))return;
         const d=prizes().find(d=>d.id===i.distributionId);if(!d)return reject('DISTRIBUIÇÃO DO PRÊMIO NÃO LOCALIZADA.');
-        const max=balance(d)+qty(i.qty),answer=prompt(`EDITAR QUANTIDADE NO HORÁRIO ${i.slot}.\nDISPONÍVEL PARA ESTE ITEM: ${max}`,String(i.qty));
-        if(answer===null)return;const next=Number(answer);
-        if(!Number.isSafeInteger(next)||next<1||next>max)return reject(`USE UMA QUANTIDADE ENTRE 1 E ${max}.`);
-        i.qty=next;i.updatedAt=new Date().toISOString();i.manualOverride=true;paint();return;
+        pending={type:'prize',idValue:d.id,to:targetKey(i),editId:i.id,retroactive:!!i.manualRetroactive};
+        showQtyDialog(d,i);return;
       }
       const remove=e.target.closest('[data-remove-item]');if(remove){const item=draft.items.find(i=>i.id===remove.dataset.removeItem);if(item&&canRemove(item)&&confirm('REMOVER ESTA PROGRAMAÇÃO SEM RESULTADO? A EXCLUSÃO E A LIBERAÇÃO DE SALDO SERÃO VALIDADAS AO SALVAR.')){draft.items=draft.items.filter(i=>i.id!==item.id);paint();}return;}
       const removeP=e.target.closest('[data-remove-pauta]');if(removeP){const target=draft.pautas.find(p=>p.key===removeP.dataset.removePauta);if(!target||pautaAlreadyRead(target.promoId,target.slot))return reject('LEITURA REALIZADA: USE O HISTÓRICO PARA CONFERIR.');draft.pautas=draft.pautas.filter(p=>p.key!==removeP.dataset.removePauta);paint();return;}
@@ -467,7 +500,7 @@
     return {...i,channel:normalizeChannel(i.channel),status:normalizeStatus(i.status)};
   }
   function alertCollision(baseItems,basePautas,remote,desiredPautas,itemsChanged=true,pautasChanged=true,changedIds){
-    const oldItems=rows(remote?.items);
+    const oldItems=rows(remote?.items).concat(rows(remote?.recordedActions).filter(freeRecording));
     if(itemsChanged)for(const id of changedIds){
       const before=baseItems.find(i=>i.id===id),matches=oldItems.filter(i=>i.id===id);
       if(matches.length!==(before?1:0)||!manualDataEqual(manualItemView(matches[0]),before)||
@@ -559,7 +592,7 @@
           month.promos=already;
         }
         failure=alertCollision(baseItems,basePautas,month,desiredPautas,itemsChanged,pautasChanged,changedIds);if(failure)return;
-        const storedItems=rows(month.items),storedDist=rows(month.distributions),storedPromos=rows(month.promos);
+        const storedItems=scheduled(month),storedDist=rows(month.distributions),storedPromos=rows(month.promos);
         const currentPrizeSet=new Map(storedDist.map(d=>[d.id,d]));
         // Alterações de pauta/merchan não regravam nem revalidam prêmios já distribuídos.
         // Isso preserva programação automática e resultados existentes.
@@ -582,12 +615,12 @@
           const remote=currentPrizeSet.get(id);
           if(!remote){failure='PRÊMIO SEM SNAPSHOT NESTE MÊS. CONFIRA A DISTRIBUIÇÃO GERAL.';return;}
           if(date<distStartDate(remote)||date>distEndDate(remote)){failure=`VIGÊNCIA ALTERADA: ${distributionLabel(remote)}`;return;}
-          const count=items=>items.filter(i=>i.distributionId===id&&String(i.date||'').slice(0,7)===targetMonth&&liveItem(i)).reduce((sum,i)=>sum+qty(i.qty),0);
+          const count=items=>items.filter(i=>!freeRecording(i)&&i.distributionId===id&&String(i.date||'').slice(0,7)===targetMonth&&liveItem(i)).reduce((sum,i)=>sum+qty(i.qty),0);
           const previous=count(storedItems),spent=count(revised);
           // Crédito de SOBRA precisa existir no snapshot REMOTO da competência,
           // não apenas na prévia local. A transação impede consumo duplo
           // e recusa uma sobra cancelada/retirada por outra estação.
-          const authoritative=JPReturnBalance.compute({month,distribution:remote,monthKey:targetMonth,today:iso(),itemsOverride:storedItems,promosOverride:storedPromos});
+          const authoritative=JPReturnBalance.compute({month,distribution:remote,monthKey:targetMonth,today:iso(),itemsOverride:storedItems.filter(i=>!freeRecording(i)),promosOverride:storedPromos});
           const limit=authoritative.radioQuota+authoritative.credits;
           // Carimba a origem de cada nova reprogramação que utiliza retorno.
           // O vínculo permite bloquear cancelamento posterior da devolução utilizada.
@@ -603,9 +636,9 @@
             let toLink=Math.min(Math.max(0,spent-Math.max(previous,authoritative.radioQuota)),freeOrigins.length);
             for(const item of revised){
               if(toLink<=0)break;
-              if(item.distributionId!==id||!liveItem(item)||item.sourceType==='promo-result')continue;
+              if(freeRecording(item)||item.distributionId!==id||!liveItem(item)||item.sourceType==='promo-result')continue;
               const before=storedItems.find(old=>old.id===item.id);
-              const added=Math.max(0,qty(item.qty)-qty(before?.qty));
+              const added=Math.max(0,qty(item.qty)-(freeRecording(before)?0:qty(before?.qty)));
               const sources=freeOrigins.splice(0,Math.min(added,toLink)).map(r=>r.sourceId);
               if(!sources.length)continue;
               item.returnSourceIds=[...new Set([...rows(item.returnSourceIds),...sources])];
@@ -641,7 +674,11 @@
         }
         if(removed.length){audit.removedItems=removed.map(cloneJSON);audit.removalReason='DESPROGRAMAÇÃO SEM RESULTADO · BANCO DE GANHADORES CONFERIDO';}
         month.manualProgramHistory=[...rows(month.manualProgramHistory),audit].slice(-300);
-        if(itemsChanged)month.items=revised;
+        if(itemsChanged){
+          month.items=revised.filter(i=>!freeRecording(i));
+          const recorded=revised.filter(freeRecording);
+          if(recorded.length)month.recordedActions=recorded;else delete month.recordedActions;
+        }
         const touched=new Set(changedPromoIds);
         if(pautasChanged)month.promos=storedPromos.map(p=>{
           if(!touched.has(p.id))return p;
@@ -661,13 +698,13 @@
       // Verify server readback after transaction ACK: a success toast is not enough.
       const checked=await monthRef.get(),verifiedMonth=checked.val();
       if(!verifiedMonth||typeof verifiedMonth!=='object')throw new Error('SALVO, MAS SEM CONFERÊNCIA. VERIFIQUE ANTES DE REPETIR.');
-      const verifiedItems=rows(verifiedMonth.items);
+      const verifiedItems=scheduled(verifiedMonth);
       if(itemsChanged){
         const wantedIds=new Set(desiredItems.map(i=>i.id));
         for(const desired of desiredItems){
           if(!changedIds.has(desired.id))continue;
           const actual=verifiedItems.filter(i=>i?.id===desired.id);
-          const keys=['date','slot','station','distributionId','qty','drawMode','goldenBreakTime','program'];
+          const keys=['date','slot','station','distributionId','qty','drawMode','goldenBreakTime','program','broadcastMode','characterName','radioDebit'];
           const statusOk=actual.length===1&&(normalizeStatus(actual[0].status)===normalizeStatus(desired.status)||(!hasOutcome(desired)&&hasOutcome(actual[0])));
           if(actual.length!==1||!statusOk||keys.some(k=>String(actual[0][k]??'')!==String(desired[k]??''))){
             throw new Error('GRAVAÇÃO NÃO CONFERIU PARA UM PRÊMIO. VERIFIQUE NO FIREBASE ANTES DE REPETIR.');
@@ -691,7 +728,7 @@
       }
       state.months[targetMonth]=typeof firebaseNormalizeMonthValue==='function'
         ?firebaseNormalizeMonthValue(targetMonth,verifiedMonth)
-        :{...verifiedMonth,items:verifiedItems,promos:rows(verifiedMonth.promos),distributions:rows(verifiedMonth.distributions)};
+        :{...verifiedMonth,items:rows(verifiedMonth.items),promos:rows(verifiedMonth.promos),distributions:rows(verifiedMonth.distributions)};
       if(firebaseBaselineState?.months)firebaseBaselineState.months[targetMonth]=cloneJSON(state.months[targetMonth]);
       draft=snapshot();render();paint();
       if(typeof toast==='function')toast('PROGRAMAÇÃO SALVA E CONFERIDA NO FIREBASE.');
@@ -710,7 +747,9 @@
     if(visible){if(!draft||(!busy&&!hasChanges()))draft=snapshot();paint();}
   }
   document.addEventListener('click',e=>{const btn=e.target.closest('[data-jp-prog-mode]');if(!btn)return;const next=btn.dataset.jpProgMode;if(next===mode)return;mode=next;enter();});
-  const initializeManual=()=>{onEvents();el('jpManualQtyCancel')?.addEventListener('click',closeQty);el('jpManualQtyConfirm')?.addEventListener('click',confirmQty);el('jpManualQtyInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirmQty();}});};
+  const initializeManual=()=>{onEvents();
+    for(const id of ['jpRecMode','jpRecDebit','jpManualQtyInput'])el(id)?.addEventListener('input',refreshRecording);
+    el('jpManualQtyCancel')?.addEventListener('click',closeQty);el('jpManualQtyConfirm')?.addEventListener('click',confirmQty);el('jpManualQtyInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirmQty();}});};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initializeManual,{once:true});else initializeManual();
   window.JPManual={enter,refreshIfOpen(){if(mode==='manual'&&el('view-programacao')?.classList.contains('active')){if(draft&&!hasChanges())draft=snapshot();paint();}}, get mode(){return mode;},test:{officialSlots,qty,radioReturnCredits,prizeTitle,validPrizeSlots,targetKey}};
 })();

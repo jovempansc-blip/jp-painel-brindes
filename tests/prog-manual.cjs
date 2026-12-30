@@ -5,8 +5,8 @@ const js=fs.readFileSync(path.join(root,'assets/prog-manual.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'assets/prog-manual.css'),'utf8');
 assert(admin.includes('data-jp-prog-mode="grade"')&&admin.includes('data-jp-prog-mode="manual"'));
 assert(admin.includes('id="programManualMount"')&&admin.includes('id="programGradeContainer"'));
-assert(admin.includes('src="assets/prog-manual.js?v=JP_VIGENCIA_3012"')); // Recurso atualizado deve vencer o cache
-assert(admin.includes('href="assets/prog-manual.css?v=JP_VIGENCIA_3012"'));
+assert(admin.includes('src="assets/prog-manual.js?v=JP_ROTEIRO_3012"')); // Recurso atualizado deve vencer o cache
+assert(admin.includes('href="assets/prog-manual.css?v=JP_ROTEIRO_3012"'));
 assert(js.includes("const monthRef=root.child('months').child(targetMonth)")&&js.includes("monthRef.transaction(applyMonth,undefined,false)"));
 assert(js.includes('const oldItems=rows(remote?.items)'),'Deve comparar gravações concorrentes');
 assert(js.includes("if(!tx?.committed)throw"),'Não deve informar sucesso sem confirmação');
@@ -31,7 +31,7 @@ const checks={norm:s=>s,normalizeStatus:s=>s||'PENDENTE',normalizeChannel:c=>c==
 vm.createContext(checks);
 for(const name of ['firebaseComparableTree','sameValue','firebaseRowEqual'])
   vm.runInContext(functionSource(admin,name),checks);
-for(const name of ['manualCanonical','manualDataEqual','manualItemView','alertCollision'])
+for(const name of ['manualCanonical','manualDataEqual','manualItemView','freeRecording','alertCollision'])
   vm.runInContext(functionSource(js,name),checks);
 const item={id:'a',channel:'RÁDIO',slot:'15H',status:'PENDENTE'};
 const legacy={slot:'15H',id:'a',channel:'AR'};
@@ -82,4 +82,20 @@ checks.persistGranularState(saved).then(()=>{
   assert.match(html,/VENCE EM ATÉ 7 DIAS.*Hoje.*Sete.*JANEIRO DE 2027.*Oito.*SEM SALDO DISPONÍVEL.*draggable="false".*Zero/);
   assert(!html.includes('SOBRA +')&&!html.includes('PROG.'));
   console.log('PASS: vencimento em 0, 7 e 8 dias e prêmio esgotado.');
+}
+
+// A gravação avulsa usa a mesma grade, sem entrar no consumo de rádio.
+{
+  const free={id:'free',distributionId:'d',qty:2,broadcastMode:'recording',radioDebit:false};
+  const charged={...free,id:'charged',radioDebit:true};
+  const normal={id:'normal',distributionId:'d',qty:1};
+  const context={draft:{items:[free,charged,normal]},date:'2026-12-28',state:{months:{}},liveItem:()=>true,qty:Number};
+  vm.createContext(context);
+  for(const key of ['freeRecording','used'])vm.runInContext(functionSource(js,key),context);
+  assert.strictEqual(context.used({id:'d'}),3);
+  charged.radioDebit=false;
+  assert.strictEqual(context.used({id:'d'}),1);
+  const saved={...item,...free};
+  assert.strictEqual(checks.alertCollision([saved],[],{recordedActions:[saved]},[],true,false,new Set(['free'])),'');
+  assert(checks.alertCollision([saved],[],{recordedActions:[{...saved,characterName:'Outro'}]},[],true,false,new Set(['free'])));
 }
