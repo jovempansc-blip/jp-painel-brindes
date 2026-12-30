@@ -5,8 +5,8 @@ const js=fs.readFileSync(path.join(root,'assets/prog-manual.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'assets/prog-manual.css'),'utf8');
 assert(admin.includes('data-jp-prog-mode="grade"')&&admin.includes('data-jp-prog-mode="manual"'));
 assert(admin.includes('id="programManualMount"')&&admin.includes('id="programGradeContainer"'));
-assert(admin.includes('src="assets/prog-manual.js?v=JP_LISTA_3012"')); // Recurso atualizado deve vencer o cache
-assert(admin.includes('href="assets/prog-manual.css?v=JP_LISTA_3012"'));
+assert(admin.includes('src="assets/prog-manual.js?v=JP_VIGENCIA_3012"')); // Recurso atualizado deve vencer o cache
+assert(admin.includes('href="assets/prog-manual.css?v=JP_VIGENCIA_3012"'));
 assert(js.includes("const monthRef=root.child('months').child(targetMonth)")&&js.includes("monthRef.transaction(applyMonth,undefined,false)"));
 assert(js.includes('const oldItems=rows(remote?.items)'),'Deve comparar gravações concorrentes');
 assert(js.includes("if(!tx?.committed)throw"),'Não deve informar sucesso sem confirmação');
@@ -66,3 +66,20 @@ checks.persistGranularState(saved).then(()=>{
   assert.deepStrictEqual(patch,{'2026-12/distributions/3/title':'DEPOIS','2027-01/distributions/5/title':'DEPOIS'});
   console.log('PASS: índices reais para campanha com lacunas em duas competências.');
 }).catch(e=>{console.error(e);process.exitCode=1});
+
+// Ordenação por vigência, inclusive na virada do ano.
+{
+  const data=[
+    {title:'Oito',end:'2027-01-05',qty:4},
+    {title:'Zero',end:'2026-12-28',qty:0},
+    {title:'Sete',end:'2027-01-04',qty:2},
+    {title:'Hoje',end:'2026-12-28',qty:1}
+  ];
+  const panel={iso:()=>'2026-12-28',prizes:()=>data,prizeQuery:'',prizeTitle:d=>d.title,
+    balance:d=>d.qty,monthDistribution:d=>d,distEndDate:d=>d.end,validity:d=>d.end,clean:String};
+  const html=vm.runInNewContext(functionSource(js,'stockRows')+';stockRows()',panel);
+  assert.strictEqual(html.match(/VENCE EM ATÉ 7 DIAS/g)?.length,1);
+  assert.match(html,/VENCE EM ATÉ 7 DIAS.*Hoje.*Sete.*JANEIRO DE 2027.*Oito.*SEM SALDO DISPONÍVEL.*draggable="false".*Zero/);
+  assert(!html.includes('SOBRA +')&&!html.includes('PROG.'));
+  console.log('PASS: vencimento em 0, 7 e 8 dias e prêmio esgotado.');
+}

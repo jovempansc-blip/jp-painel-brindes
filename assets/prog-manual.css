@@ -168,3 +168,16 @@
 @media(min-width:851px){
  #programManualMount .jpManualShell{height:max(380px,calc(100dvh - 172px))}
 }
+
+/* Prêmios em ordem de vencimento. Mantém os cartões de pautas e merchans. */
+.jpExpiryGroup{display:flex;justify-content:space-between;align-items:center;gap:5px;background:#f1f5f9;border-radius:5px;padding:5px 9px;letter-spacing:.055em;color:#53657c;font-size:10px;font-weight:750}
+.jpExpiryGroup.soon{background:#fff5df}
+.jpExpiryGroup.soon strong{color:#945000}
+.jpManualAvailablePane .jpManualStockRow.jpPrizeLine{grid-template-columns:14px minmax(0,1fr) minmax(45px,max-content);min-height:45px;margin:0;border:0;border-bottom:1px solid #e6ecf2;border-radius:0;padding:6px;gap:6px}
+.jpPrizeLine .dragDots{grid-row:auto}
+.jpPrizeLine .jpPrizeCopy:nth-child(2){display:block}
+.jpPrizeLine .jpPrizeCopy small{font-size:11px;color:#536882;font-variant-numeric:tabular-nums;margin-top:2px}
+.jpPrizeLine .jpPrizeQty{text-align:center;color:#087450;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.jpManualStockRow.jpPrizeLine.disabled{opacity:1;background:#fafbfc}
+.jpPrizeLine.disabled .jpPrizeQty,.jpPrizeLine.disabled .jpPrizeCopy strong,.jpPrizeLine.disabled .jpPrizeCopy small{color:#707d8e}
+.jpPrizeLine:focus-visible{outline:2px solid #a90937;outline-offset:-2px}

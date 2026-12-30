@@ -248,16 +248,29 @@
       return '<section class="jpManualPeriod"><div class="jpManualPeriodName"><span class="periodGlyph">'+glyph+'</span><b>'+label+'</b><small>'+r+'</small></div><div class="jpManualSlots">'+all.map(s=>'<div class="jpManualSlot '+(goldenKey(s)?'jpGoldenManualSlot':'')+'" data-slot="'+clean(s)+'"><strong class="jpManualSlotTime">'+clean(goldenKey(s)?targetTitle(s):s.replace('H',':').replace(/:$/,'H00').replace(/:(\d+)/,'H$1'))+'</strong><div class="jpManualSlotBody">'+itemCards(s)+'<div class="jpManualDrop" data-target="'+clean(s)+'" title="SOLTE UM '+(goldenKey(s)?'PRÊMIO':'PRÊMIO OU PAUTA')+' AQUI" aria-label="ÁREA PARA SOLTAR ITEM EM '+clean(targetTitle(s))+'">+ &nbsp; '+(goldenKey(s)?'ϟ GOLDEN BREAK · ARRASTE UM PRÊMIO':'ARRASTE UM PRÊMIO OU PAUTA AQUI')+'</div></div></div>').join('')+'</div></section>';
     }).join('');
   }
-  function stockRows(){return prizes()
-    .filter(d=>prizeTitle(d).toLocaleLowerCase('pt-BR').includes(prizeQuery.toLocaleLowerCase('pt-BR')))
-    .sort((a,b)=>{
-      const activeA=balance(a)>0&&!!monthDistribution(a),activeB=balance(b)>0&&!!monthDistribution(b);
-      if(activeA!==activeB)return activeA?-1:1;
-      return prizeTitle(a).localeCompare(prizeTitle(b),'pt-BR',{sensitivity:'base',numeric:true});
-    }).map(d=>{
-    const available=balance(d),name=prizeTitle(d),hasQuota=!!monthDistribution(d),returns=radioReturnCredits(d.id);
-    return `<div class="jpManualStockRow ${available<=0||!hasQuota?'disabled':''}" draggable="${available>0&&hasQuota}" data-drag-type="prize" data-drag-id="${clean(d.id)}" role="button" tabindex="0" title="ARRASTE OU CLIQUE PARA ESCOLHER HORÁRIO"><span class="dragDots">⠿</span><div><strong>${clean(name)}</strong><small>${clean(validity(d))}</small></div><div class="counts"><span class="countTotal">${hasQuota?'RÁDIO '+totalAvailable(d):'SEM COTA NO MÊS'}</span>${returns?`<span class="jpManualReturnCredit" title="PRÊMIO(S) NÃO RETIRADO(S), MARCADO(S) COMO SOBRA NESTE MÊS">SOBRA +${returns}</span>`:''}<span>PROG. ${used(d)}</span><b class="${available>0&&hasQuota?'jpManualBalanceAvailable':''}">SALDO ${available}</b></div></div>`;
-  }).join('')||'<div class="jpManualEmpty">NENHUM PRÊMIO DISPONÍVEL NA VIGÊNCIA.</div>';}
+  function stockRows(){
+    // A seleção filtra a vigência. O alerta conta dias corridos a partir de hoje.
+    const today=iso(),last=new Date(today+'T00:00:00Z');
+    last.setUTCDate(last.getUTCDate()+7);
+    const limit=last.toISOString().slice(0,10);
+    const query=prizeQuery.toLocaleLowerCase('pt-BR');
+    const entries=prizes().filter(d=>prizeTitle(d).toLocaleLowerCase('pt-BR').includes(query)).map(d=>{
+      const available=balance(d),hasQuota=!!monthDistribution(d),end=distEndDate(d);
+      const group=!hasQuota||available<=0?3:end<today?2:end<=limit?0:1;
+      return {d,available,hasQuota,end,group,name:prizeTitle(d)};
+    });
+    entries.sort((a,b)=>a.group-b.group||a.end.localeCompare(b.end)||a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base',numeric:true}));
+    const monthLabel=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
+    let previous='';
+    return entries.map(({d,available,hasQuota,end,group,name})=>{
+      const disabled=group===3;
+      const label=disabled?'SEM SALDO DISPONÍVEL':group===0?'VENCE EM ATÉ 7 DIAS':group===2?'VIGÊNCIA ENCERRADA':'VENCE EM '+monthLabel.format(new Date(end+'T00:00:00Z')).toLocaleUpperCase('pt-BR');
+      const header=label===previous?'':'<div class="jpExpiryGroup'+(group===0?' soon':'')+'"><strong>'+clean(label)+'</strong><span>SALDO</span></div>';
+      previous=label;
+      const hint=disabled?(hasQuota?'SEM SALDO DISPONÍVEL':'SEM COTA NO MÊS'):'ARRASTE OU CLIQUE PARA ESCOLHER HORÁRIO';
+      return header+`<div class="jpManualStockRow jpPrizeLine ${disabled?'disabled':''}" draggable="${!disabled}" data-drag-type="prize" data-drag-id="${clean(d.id)}" role="button" aria-disabled="${disabled}" tabindex="${disabled?-1:0}" title="${hint}"><span class="dragDots" aria-hidden="true">⠿</span><div class="jpPrizeCopy"><strong>${clean(name)}</strong><small>${clean(validity(d))}</small></div><b class="jpPrizeQty" aria-label="Saldo ${available}">${available}</b></div>`;
+    }).join('')||'<div class="jpManualEmpty">NENHUM PRÊMIO DISPONÍVEL NA VIGÊNCIA.</div>';
+  }
   function isMerchanRecord(p){return ['merchan','merchandising'].includes(String(p.kind||p.promoKind||p.type||'').toLowerCase());}
   function pautaRows(group='pautas'){
     const isMerchanTab=group==='merchans',query=(isMerchanTab?merchanQuery:pautaQuery).toLowerCase();
