@@ -70,21 +70,123 @@ function distributionConflictStableValue(value){
   }
   return value;
 }
+// Um contrato novo só cria prêmios mestre. A distribuição é gerada depois.
+function sameSavedPrize(a,b){
+ return !!a&&!!b&&JSON.stringify(firebaseComparableTree(a))===JSON.stringify(firebaseComparableTree(b));
+}
+async function confirmAfterDisconnect(root,expected){
+ const url=root.child('prizeMasters').toString().replace(/\/$/,'')+'.json';
+ const message='Conexão interrompida. Confira a aba Prêmios antes de repetir. Os campos foram mantidos.';
+ try{
+  const response=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error'});
+  if(response.ok){
+   const saved=await response.json();
+   if(expected.length&&expected.every(row=>sameSavedPrize(saved?.[row.id],row)))return saved;
+  }
+ }catch(_){}
+ throw Error(message);
+}
+async function createAnnual(root,request){
+ const api=window.JPAV60Atomic,ref=root.child('prizeMasters'),id=request.master.id;
+ const keys=Array.from({length:12},(_,i)=>api.calendar(request.monthKey,i).key);
+ const ids=keys.map((k,i)=>i?id+'_'+k:id);
+ const warm=()=>{};
+ let failure,expected=[],saved;
+ ref.on('value',warm);
+ try{
+  await ref.get();
+  const closed=(await root.child('systemMeta/closedMonths').get()).val()||{};
+  const now=new Date().toISOString();
+  let tx;
+  try{
+   tx=await ref.transaction(current=>{
+    failure=null;
+    try{
+     if(!firebaseConnected||firebasePendingSave||firebaseSaveInFlight)throw Error('Aguarde a sincronização do painel.');
+     for(const key of keys)if(closed[key]||state.systemMeta?.closedMonths?.[key])throw Error('MÊS FECHADO — '+key);
+     if(current!=null&&(typeof current!=='object'||Array.isArray(current)))throw Error('Cadastro de prêmios inválido.');
+     if(ids.some(k=>current?.[k]||Object.keys(api.linkSignatures(state,k)).length))throw Error('Identificador de prêmio já utilizado.');
+     const next=api.change({months:{},prizeMasters:current||{},systemMeta:{closedMonths:closed}},{...request,now}).state.prizeMasters;
+     expected=ids.map(k=>next[k]);
+     return next;
+    }catch(e){failure=e;return undefined;}
+   },undefined,false);
+  }catch(e){
+   if(!/disconnect|network|unavailable/i.test(String(e?.code)+' '+e?.message))throw e;
+   saved=await confirmAfterDisconnect(root,expected);
+  }
+  if(!saved){
+   if(!tx?.committed)throw failure||Error('Contrato não confirmado.');
+   saved=tx.snapshot.val();
+  }
+  if(expected.length!==12||!expected.every(row=>sameSavedPrize(saved?.[row.id],row)))throw Error('Confira as 12 cotas na aba Prêmios antes de repetir.');
+  // Não reaplicar uma fotografia antiga dos meses sobre eventos recebidos durante a gravação.
+  for(const target of [state,firebaseBaselineState]){
+   if(!target)continue;
+   target.prizeMasters ||= {};
+   for(const row of expected){
+    const live=target.prizeMasters[row.id];
+    if(!live||live.revision<=row.revision)target.prizeMasters[row.id]=clone(saved[row.id]);
+   }
+  }
+  return {state,master:saved[id],applied:true};
+ }finally{ref.off('value',warm);}
+}
+// Uma competência já cadastrada pode ter distribuições vinculadas. Para esta
+// edição, confira a versão comum e preserve as chaves originais da exportação.
+async function editContract(root,request,prepare){
+ const base=FIREBASE_CONFIG.databaseURL+'/'+FIREBASE_ROOT_PATH+(firebaseUsesWrappedState?'/state':'');
+ const id=request.master.id,opts={cache:'no-store',credentials:'omit',redirect:'error'};
+ const ready=()=>{
+  if(firebaseStateRootRef()?.toString().replace(/\/$/,'')!==base||!firebaseConnected||firebasePendingSave||firebaseSaveInFlight)
+   throw Error('Aguarde a sincronização do painel.');
+ };
+ ready();
+ const res=await fetch(base+'.json?format=export',{...opts,headers:{'X-Firebase-ETag':'true'}});
+ const tag=res.headers.get('ETag');
+ if(!res.ok||!tag||tag==='null_etag'||tag==='*'||tag.startsWith('W/'))throw Error('Versão do contrato indisponível. Edição cancelada.');
+ const raw=await res.text();
+ if(new TextEncoder().encode(raw).length>96*1024*1024||/"\.(priority|value|sv)"\s*:/.test(raw))throw Error('Base incompatível com a edição segura.');
+ const data=JSON.parse(raw);
+ if(!data?.months||!data.prizeMasters?.[id]?.contract)throw Error('Contrato não encontrado. Reabra o cadastro.');
+ const months={};
+ for(const [k,m] of Object.entries(data.months)){
+  if(!Object.values(m?.distributions||{}).some(d=>d?.masterPrizeId===id))continue;
+  months[k]={distributions:m.distributions,items:[...firebaseList(m.items),...firebaseList(m.recordedActions)],promos:m.promos||[]};
+ }
+ const next=prepare(deletionSdkView({months,systemMeta:data.systemMeta,passportCampaigns:data.passportCampaigns,prizeMasters:{[id]:data.prizeMasters[id]}}));
+ const master=next.prizeMasters[id];
+ data.prizeMasters[id]=master;
+ for(const [k,m] of Object.entries(months)){
+  for(const [index,d] of Object.entries(m.distributions)){
+   if(d?.masterPrizeId===id)data.months[k].distributions[index]=next.months[k].distributions[index];
+  }
+ }
+ const body=JSON.stringify(data);
+ if(new TextEncoder().encode(body).length>96*1024*1024)throw Error('Edição acima do limite seguro.');
+ ready();
+ let response;
+ try{
+  response=await fetch(base+'.json?print=silent',{...opts,method:'PUT',headers:{'Content-Type':'application/json','If-Match':tag},body});
+ }catch(e){await confirmAfterDisconnect(root,[master]);}
+ if(response?.status===412)throw Error('A base mudou durante a edição. Confira os dados antes de salvar novamente.');
+ if(response&&!response.ok)throw Error('O Firebase não confirmou a edição (HTTP '+response.status+').');
+ // Não substituir outros meses ou o histórico em memória pelo conteúdo do GET.
+ for(const target of [state,firebaseBaselineState]){
+  const live=target?.prizeMasters?.[id];
+  if(live&&live.updatedAt===request.expectedMasterVersion&&(live.revision??null)===request.expectedMasterRevision)
+   target.prizeMasters[id]=clone(master);
+ }
+ return {state,master,applied:true};
+}
 async function commitWorkspace(request){
  const api=window.JPAV60Atomic,root=firebaseStateRootRef();
  if(!root||!firebaseConnected||!firebaseServerLoaded||firebaseSaveInFlight||firebasePendingSave||
     FIREBASE_ROOT_PATH!=='jp-painel-brindes/state'||FIREBASE_CONFIG.projectId!=='jp-painel-brindes'||
     firebase.app().options.databaseURL!==FIREBASE_CONFIG.databaseURL)throw Error('Aguarde a sincronização do painel.');
+ if(request.annual)return createAnnual(root,request);
  const key=request.monthKey,masterId=request.master?.id;
- let failure;
- const warm=()=>{};
- root.on('value',warm);
- try{
-  const initial=await root.once('value');
-  if(!initial.val()?.months)throw Error('Base indisponível.');
-  const result=await root.transaction(current=>{
-   try{
-    failure=null;
+ const prepare=current=>{
     if(!current?.months||current.systemMeta?.closedMonths?.[key])throw Error('Mês indisponível ou fechado.');
     const normalized=normalizePanelState(clone(current),{hydrateSnapshots:false});
     let req={...request};
@@ -108,6 +210,18 @@ async function commitWorkspace(request){
      }
     }
     return next;
+ };
+ if(!request.quick&&all()[masterId]?.contract)return editContract(root,request,prepare);
+ let failure;
+ const warm=()=>{};
+ root.on('value',warm);
+ try{
+  const initial=await root.once('value');
+  if(!initial.val()?.months)throw Error('Base indisponível.');
+  const result=await root.transaction(current=>{
+   try{
+    failure=null;
+    return prepare(current);
    }catch(e){failure=e;return undefined;}
   },undefined,false);
   if(!result.committed)throw failure||Error('Alteração não confirmada.');
@@ -140,7 +254,7 @@ async function save(e){
   }else{
   notify('Confirmando cadastro…');
   response=await commitWorkspace(req);
-  applyRemoteFirebaseState(response.state);
+  if(!response.applied)applyRemoteFirebaseState(response.state);
   }
   $('av60Id').value=m.id;editingVersion=response.master.updatedAt;editingRevision=response.master.revision??null;
   editingLinks=window.JPAV60Atomic.linkSignatures(response.state,m.id);
@@ -158,7 +272,14 @@ async function save(e){
    toast(msg);
   }
  }catch(err){
-  notify('NÃO CONFIRMADO: '+String(err.message||err),true);
+  const messages={
+   HISTORICO_EXISTENTE_NAO_ALTERAR_TEXTO:'Há programação ou histórico ligado a esta cota. O texto foi preservado.',
+   CONFLITO_PREMIO_MESTRE:'O prêmio foi alterado em outra sessão. Reabra o cadastro.',
+   CONFLITO_REVISAO_PREMIO:'A versão do prêmio mudou. Reabra o cadastro.',
+   CONTRATO_MENSAL_PROTEGIDO:'Confira se a competência está aberta e pertence ao contrato.'
+  };
+  const detail=messages[err.code]||String(err.message||err);
+  notify('NÃO CONFIRMADO: '+(/disconnect|network_error/i.test(detail)?'Conexão interrompida. Confira a aba Prêmios antes de repetir. Os campos foram mantidos.':detail),true);
  }finally{busy=false;updateTotals();}
 }
 function clear(){
