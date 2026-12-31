@@ -182,8 +182,11 @@
     }).sort((a,b)=>String(a.name||a.title).localeCompare(String(b.name||b.title),'pt-BR'));
   }
   function prizeTitle(d){return String(d?.title||d?.prize||distributionLabel(d)||'SEM PRÊMIO').trim();}
+  function annualRows(key){
+    return typeof openContractQuotas==='function'&&!state.systemMeta?.closedMonths?.[key]?openContractQuotas(key):[];
+  }
   function monthDistribution(d,monthKey=date.slice(0,7)){
-    return rows(state.months?.[monthKey]?.distributions).find(x=>x.id===d?.id)||null;
+    return rows(state.months?.[monthKey]?.distributions).find(x=>x.id===d?.id)||annualRows(monthKey).find(x=>x.id===d?.id)||null;
   }
   function prizes(){
     const monthKey=date.slice(0,7),candidate=new Map();
@@ -192,6 +195,7 @@
       if(date<distStartDate(d)||date>distEndDate(d))return;
       if(!candidate.has(d.id)||d.snapshotMonth===monthKey)candidate.set(d.id,d);
     }));
+    for(const d of annualRows(monthKey))if(date>=d.startDate&&date<=d.endDate)candidate.set(d.id,d);
     // AV58.1.36: ordens calculadas no stockRows (saldo e título cadastrado).
     return [...candidate.values()].map(d=>monthDistribution(d,monthKey)||d);
   }
@@ -301,10 +305,10 @@
     last.setUTCDate(last.getUTCDate()+7);
     const limit=last.toISOString().slice(0,10);
     const query=prizeQuery.toLocaleLowerCase('pt-BR');
-    const entries=prizes().filter(d=>prizeTitle(d).toLocaleLowerCase('pt-BR').includes(query)).map(d=>{
+    const entries=prizes().filter(d=>[prizeTitle(d),d.prize||''].some(name=>name.toLocaleLowerCase('pt-BR').includes(query))).map(d=>{
       const available=balance(d),hasQuota=!!monthDistribution(d),end=distEndDate(d);
       const group=!hasQuota||available<=0?3:end<today?2:end<=limit?0:1;
-      return {d,available,hasQuota,end,group,name:prizeTitle(d)};
+      return {d,available,hasQuota,end,group,name:d.masterPrizeId&&d.prize?d.prize:prizeTitle(d)};
     });
     entries.sort((a,b)=>a.group-b.group||a.end.localeCompare(b.end)||a.name.localeCompare(b.name,'pt-BR',{sensitivity:'base',numeric:true}));
     const monthLabel=new Intl.DateTimeFormat('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
@@ -368,7 +372,7 @@
     if(date<iso()&&type!=='prize')return reject('EM DATAS PASSADAS É PERMITIDA APENAS A INCLUSÃO DE NOVOS PRÊMIOS NA PROG MANUAL. PAUTAS, MERCHANS E REMANEJAMENTOS HISTÓRICOS CONTINUAM BLOQUEADOS.');
     if(!goldenKey(to)&&manualSlotIsPast(type,date,to)&&type!=='prize')return reject('NÃO É PERMITIDO INSERIR PAUTAS, MERCHANS OU REMANEJAMENTOS EM HORÁRIOS ANTERIORES. A REGULARIZAÇÃO RETROATIVA É EXCLUSIVA PARA NOVOS PRÊMIOS.');
     if(type==='prize'){
-      const d=prizes().find(d=>d.id===idValue);if(!d||balance(d)<1||!state.months?.[date.slice(0,7)]?.distributions?.some(x=>x.id===idValue))return reject('PRÊMIO SEM SALDO OU SEM COTA CONFIGURADA NESTE MÊS.');
+      const d=prizes().find(d=>d.id===idValue);if(!d||balance(d)<1||!monthDistribution(d))return reject('PRÊMIO SEM SALDO OU SEM COTA CONFIGURADA NESTE MÊS.');
       if(!canPlacePrize({distributionId:d.id,title:prizeTitle(d)},to))return reject('MÁXIMO DE DOIS PRÊMIOS DISTINTOS NO MESMO HORÁRIO.');
       pending={type,idValue,to,retroactive:!goldenKey(to)&&manualSlotIsPast(type,date,to)};showQtyDialog(d);return true;
     }
@@ -569,12 +573,24 @@
       const root=firebaseStateRootRef();if(!root)throw new Error('RAIZ OFICIAL DO FIREBASE INDISPONÍVEL.');
       const monthRef=root.child('months').child(targetMonth);
       // Avoid aborting on a cold RTDB transaction cache at month rollover.
+      const opening=annualRows(targetMonth).filter(d=>desiredItems.some(i=>changedIds.has(i.id)&&i.distributionId===d.id&&!originalById.has(i.id)));
+      if(opening.length){
+        if(removed.length)throw Error('Salve a remoção separadamente antes do primeiro horário do contrato.');
+        const closed=(await root.child('systemMeta/closedMonths/'+targetMonth).get()).val();
+        if(closed)throw Error('Mês fechado.');
+        for(const d of opening){
+          const master=(await root.child('prizeMasters/'+d.masterPrizeId).get()).val();
+          const live=contractQuotaRow(master,targetMonth);
+          if(!live||!manualDataEqual(live,d))throw Error('A cota mudou. Reabra a programação.');
+        }
+        assertReady();
+      }
       const first=await monthRef.get();
-      const remoteMonth=first.val();
+      const remoteMonth=first.val()??(opening.length?{label:targetMonth}:null);
       if(!remoteMonth||typeof remoteMonth!=='object'||Array.isArray(remoteMonth)){
         throw new Error('MÊS '+targetMonth+' INEXISTENTE OU NÃO CARREGADO NO FIREBASE. NADA FOI ALTERADO.');
       }
-      if(!remoteMonth.distributions){
+      if(!remoteMonth.distributions&&!opening.length){
         throw new Error('MÊS '+targetMonth+' SEM DISTRIBUIÇÕES. CADASTRE PRÊMIOS ANTES DE SALVAR.');
       }
       // If a valid promo comes from a prior month but is absent today, obtain
@@ -599,9 +615,21 @@
       const applyMonth=month=>{
         failure='';
         if(date!==editDate||station!==editStation){failure='A SESSÃO MUDOU. GRAVAÇÃO BLOQUEADA.';return;}
+        if(opening.length&&month==null)month={label:targetMonth};
         if(!month||typeof month!=='object'||Array.isArray(month)){
           failure='COMPETÊNCIA '+targetMonth+' AINDA NÃO CADASTRADA NO FIREBASE. CADASTRE A DISTRIBUIÇÃO DO MÊS ANTES DE PROGRAMAR.';
           return;
+        }
+        if(opening.length){
+          const list=rows(month.distributions).slice();
+          for(const d of opening){
+            if(state.systemMeta?.closedMonths?.[targetMonth]||!annualRows(targetMonth).some(x=>manualDataEqual(x,d))||
+                list.some(x=>x.id===d.id||x.masterPrizeId===d.masterPrizeId)){
+              failure='A cota já foi usada ou alterada. Atualize a programação.';return;
+            }
+            list.push(cloneJSON(d));
+          }
+          month={...month,distributions:list};
         }
         // FIX VIRADA DE MES: coleções vazias são omitidas no Realtime Database.
         // A ausência de "items" ou "distributions" não significa mês inexistente.
@@ -728,6 +756,10 @@
       // Verify server readback after transaction ACK: a success toast is not enough.
       const checked=await monthRef.get(),verifiedMonth=checked.val();
       if(!verifiedMonth||typeof verifiedMonth!=='object')throw new Error('SALVO, MAS SEM CONFERÊNCIA. VERIFIQUE ANTES DE REPETIR.');
+      for(const d of opening){
+        const matches=rows(verifiedMonth.distributions).filter(x=>x.masterPrizeId===d.masterPrizeId);
+        if(matches.length!==1||matches[0].id!==d.id)throw Error('Cota não confirmada. Confira antes de repetir.');
+      }
       const verifiedItems=scheduled(verifiedMonth);
       if(itemsChanged){
         const wantedIds=new Set(desiredItems.map(i=>i.id));
@@ -781,5 +813,14 @@
     for(const id of ['jpRecMode','jpRecDebit','jpManualQtyInput'])el(id)?.addEventListener('input',refreshRecording);
     el('jpManualQtyCancel')?.addEventListener('click',closeQty);el('jpManualQtyConfirm')?.addEventListener('click',confirmQty);el('jpManualQtyInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();confirmQty();}});};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initializeManual,{once:true});else initializeManual();
-  window.JPManual={enter,refreshIfOpen(){if(mode==='manual'&&el('view-programacao')?.classList.contains('active')){if(draft&&!hasChanges())draft=snapshot();paint();}}, get mode(){return mode;},test:{officialSlots,qty,radioReturnCredits,prizeTitle,validPrizeSlots,targetKey}};
+  function openQuota(id){
+    if(busy)return;
+    const d=annualRows(state.currentMonth).find(row=>row.masterPrizeId===id);
+    if(!d)return reject('Cota alterada. Confira o mês selecionado.');
+    if(draft&&hasChanges()&&!confirm('Descartar alterações não salvas para abrir esta cota?'))return;
+    date=iso()>=d.startDate&&iso()<=d.endDate?iso():d.startDate;
+    extraGolden.clear();manualTab='prizes';prizeQuery='';mode='manual';draft=null;
+    setView('programacao');
+  }
+  window.JPManual={openQuota,enter,refreshIfOpen(){if(mode==='manual'&&el('view-programacao')?.classList.contains('active')){if(draft&&!hasChanges())draft=snapshot();paint();}}, get mode(){return mode;},test:{officialSlots,qty,radioReturnCredits,prizeTitle,validPrizeSlots,targetKey}};
 })();
