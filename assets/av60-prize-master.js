@@ -31,10 +31,28 @@ function showBalance(value){
  $('pzWarning').textContent=invalid?'Use quantidades inteiras e positivas.':over?'Distribuição acima da cota. Ajuste as quantidades.':'';
  $('av60Save').disabled=busy||over;
 }
+// O contrato define a vigência global. O estoque e a programação usam
+// apenas a interseção com a competência selecionada.
+function contractDates(master,month,start,end,rule){
+ const api=window.JPAV60Atomic,{start:first,end:last}=master.contract;
+ const from=api.calendar(first,0).startDate,to=api.calendar(last,0).endDate;
+ const valid=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+ if(!valid(start)||!valid(end)||start>end)throw Error('Confira as datas de início e término.');
+ if(start<from||end>to)throw Error('Vigência fora do contrato de '+formatBR(from)+' a '+formatBR(to)+'.');
+ const current=api.calendar(month,0);
+ let lo=current.startDate,hi=current.endDate;
+ if(rule?.startDate>lo)lo=rule.startDate;
+ if(rule?.endDate<hi)hi=rule.endDate;
+ const startDate=start>lo?start:lo,endDate=end<hi?end:hi;
+ if(startDate>endDate)throw Error('O período informado não inclui a cota de '+fmt(month)+'. Selecione a competência correspondente.');
+ return {startDate,endDate};
+}
 function read(){
  const id=V('av60Id')||'PZ_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),old=all()[id];
  const title=norm(V('av60Title')),stock=qty(V('av60Stock')),quota=qty(V('av60Quota')),month=mk();
- const start=V('av60Start'),end=V('av60End'),origin=textNorm(V('av60Origin'));
+ let start=V('av60Start'),end=V('av60End');
+ const origin=textNorm(V('av60Origin'));
+ if(old?.contract)({startDate:start,endDate:end}=contractDates(old,month,start,end));
  const d=plan(),allocations=Object.fromEntries(SEG.map(([k])=>[k,d[k].physical]));
  if(!title)throw Error('INFORME O PRÊMIO.');
  if(!/^\d{4}-\d{2}$/.test(month)||!start||!end||start>end||start.slice(0,7)!==month||end.slice(0,7)!==month)throw Error('VIGÊNCIA DEVE ESTAR DENTRO DA COMPETÊNCIA.');
@@ -320,7 +338,12 @@ function validateDistribution(d,existing={}){
  if(norm(d.prize)!==norm(master.title)||norm(d.title||d.prize)!==norm(master.studioTitle||master.title))return 'TÍTULO DIFERENTE DO PRÊMIO MESTRE.';
  if(existing?.id&&n(V('distMasterTotal'))!==n(master.stockTotal))return 'Faça o ajuste de estoque pelo cadastro do prêmio.';
  if(n(d.total)!==n(rule.quota))return 'COTA DE DISTRIBUIÇÃO DIFERENTE DA COTA MESTRE.';
- if(d.startDate<rule.startDate||d.endDate>rule.endDate)return 'VIGÊNCIA FORA DO CADASTRO.';
+ if(master.contract){
+  try{
+   const range=contractDates(master,state.currentMonth,d.startDate,d.endDate,rule);
+   Object.assign(d,range,{date:range.startDate});
+  }catch(e){return e.message;}
+ }else if(d.startDate<rule.startDate||d.endDate>rule.endDate)return 'VIGÊNCIA FORA DO CADASTRO.';
  const p=persistedPlan(master,rule);
  if(existing?.id&&SEG.some(([k])=>num(d[k])!==num(existing[k])))return 'Altere as quantidades na Distribuição detalhada.';
  for(const[k,label]of SEG){
@@ -489,7 +512,7 @@ function sync(dates){
  $('onceFields').hidden=a;$('qtyCaption').textContent=a?'Unidades por mês':'Cota do mês';
  $('monthCaption').textContent=a?'Primeiro mês':'Competência';
  $('pzCount').textContent=q.toLocaleString('pt-BR');
- $('pzInfo').textContent=a&&!month?'Selecione o primeiro mês':a?'12 meses  •  '+fmt(month)+' a '+fmt(window.JPAV60Atomic.calendar(month,11).key)+'  •  '+(q*12).toLocaleString('pt-BR')+' unidades no contrato':m?.contract?'Contrato anual • Edição só deste mês':'Cadastro avulso';
+ $('pzInfo').textContent=a&&!month?'Selecione o primeiro mês':a?'12 meses  •  '+fmt(month)+' a '+fmt(window.JPAV60Atomic.calendar(month,11).key)+'  •  '+(q*12).toLocaleString('pt-BR')+' unidades no contrato':m?.contract?'Contrato de '+fmt(m.contract.start)+' a '+fmt(m.contract.end)+' • Edição só de '+fmt(month):'Cadastro avulso';
  $('pzHint').textContent=a?'A cota recomeça todo mês, sem acumular sobras. Os destinos escolhidos serão repetidos por 12 meses.':'Cada par consome duas unidades da cota.';
  updateTotals();
 }
@@ -546,11 +569,25 @@ function init(){
    annualButton.title='Renovação mensal por 12 meses';
    annualButton.onclick=openAnnual;
    nav.append(annualButton);
+   const note=document.createElement('div');
+   note.id='contractPeriodNote';
+   note.style.cssText='font-size:12px;line-height:1.4;color:#475569;margin:0 0 8px';
+   $('deBasic').prepend(note);
    const visibility=()=>{
+     const id=V('distMasterPrizeId')||(V('distId')&&distributionById(V('distId'))?.masterPrizeId);
+     const master=all()[id],contract=master?.contract,month=state.currentMonth;
+     note.hidden=!contract;
+     if(contract){
+       try{
+         const r=contractDates(master,month,V('distStartDate'),V('distEndDate'),master.months?.[month]);
+         note.textContent='Contrato de '+fmt(contract.start)+' a '+fmt(contract.end)+' • Distribuição deste mês de '+formatBR(r.startDate)+' a '+formatBR(r.endDate);
+       }catch(e){note.textContent=e.message;}
+     }
      annualButton.hidden=!!V('distId')||!!V('distMasterPrizeId')||V('distEventMode')==='event';
    };
    new MutationObserver(visibility).observe($('distDrawer'),{attributes:true,attributeFilter:['aria-hidden']});
    $('distEventMode').addEventListener('change',visibility);
+   for(const key of ['distStartDate','distEndDate'])$(key).addEventListener('change',visibility);
    visibility();
  }
  box.oncancel=e=>{e.preventDefault();cancel();};
