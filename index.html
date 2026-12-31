@@ -13485,39 +13485,147 @@ function distributionDependencies(distId){
   });
   return {items,promos,pendingWithdrawals};
 }
-async function deleteDist(distId){
-  const copies=distributionCampaignCopies(distId);
-  if(!copies.length)return;
-  const dep=distributionDependencies(distId);
-  const anyHistoricalLink=Object.values(state.months||{}).some(m=>(m.items||[]).some(i=>i.distributionId===distId)||(m.promos||[]).some(row=>row.distributionId===distId));
-  if(anyHistoricalLink||dep.items.length||dep.promos.length||dep.pendingWithdrawals.length){
-    alert('EXCLUSAO BLOQUEADA: ESTE PREMIO POSSUI SORTEIOS, PROMOCOES OU OUTROS VINCULOS EM ALGUM MES. HISTORICO PRESERVADO.');
-    return;
+let deletingDistribution=false;
+function checkDistributionLinks(data,distId){
+  for(const [key,m] of Object.entries(data.months||{})){
+    for(const [field,kind] of [['items','programação'],['recordedActions','divulgação gravada'],['promos','promoção']]){
+      if(firebaseList(m?.[field]).some(i=>String(i.distributionId)===distId))
+        throw Error('Exclusão bloqueada por vínculo com '+kind+' em '+key+'. Consulte “Ver vínculos”. O histórico foi preservado.');
+    }
   }
-  // Também protege o prêmio quando usado como evento adicional de um Passaporte.
-  try{
-    if(!window.JPPassportDistributionGuard?.verifyDeletion)throw new Error('VERIFICAÇÃO DOS PASSAPORTES INDISPONÍVEL.');
-    await window.JPPassportDistributionGuard.verifyDeletion(firebaseStateRootRef(),distId);
-  }catch(e){alert('EXCLUSÃO BLOQUEADA: '+e.message);return;}
-  const label=distributionLabel(copies[0].d);
-  const months=copies.map(row=>row.monthKey);
-  if(!confirm('EXCLUIR '+label+' DE TODOS OS MESES ('+months.join(', ')+')?\n\nUMA COPIA PARA RESTAURACAO SERA MANTIDA NA LIXEIRA.'))return;
-  try{
-    copies.forEach(({monthKey,d})=>trashRecord('DISTRIBUIÇÃO',label,{id:distId,copies:[{monthKey,data:clone(d)}]},{sourceId:distId,monthKey}));
-    months.forEach(key=>{
-      const m=monthDataForKey(key);
-      m.distributions=(m.distributions||[]).filter(d=>d.id!==distId);
-    });
-    auditEvent('EXCLUSÃO GLOBAL DE PRÊMIO SEM VÍNCULOS',label,{targetId:distId,before:copies.map(({monthKey,d})=>({monthKey,data:clone(d)}))});
-    if(!saveState(true))throw new Error('FIREBASE INDISPONIVEL');
-    await flushFirebaseNow('EXCLUSAO GLOBAL DE PREMIO');
-    render();
-    toast('EXCLUSAO CONFIRMADA NO FIREBASE EM TODOS OS MESES.');
-  }catch(error){
-    rollbackToFirebaseBaseline('EXCLUSAO NAO CONFIRMADA. RECARREGUE A BASE.');
-    alert('EXCLUSAO NAO CONFIRMADA. VERIFIQUE NO FIREBASE ANTES DE REPETIR. '+(error?.message||error));
+  if(!window.JPPassportCore)throw Error('Verificação de passaportes indisponível.');
+  for(const cfg of Object.values(data.passportCampaigns||{})){
+    if(window.JPPassportCore.list(cfg?.events).some(x=>String(x.distributionId)===distId))
+      throw Error('Exclusão bloqueada. O prêmio está vinculado a um Passaporte.');
   }
 }
+// O formato export preserva chaves esparsas. Para comparar, reproduza as listas do SDK.
+function deletionSdkView(v){
+  if(!v||typeof v!=='object')return v;
+  const keys=Object.keys(v);
+  const list=keys.length&&keys.every(k=>/^(0|[1-9]\d*)$/.test(k)&&Number(k)<2*keys.length);
+  const out=list?[]:Object.create(null);
+  for(const k of keys)out[k]=deletionSdkView(v[k]);
+  return out;
+}
+function prepareDistributionDeletion(data,distId,copies,label){
+  if(!data?.months||Array.isArray(data.months))throw Error('Base oficial indisponível.');
+  checkDistributionLinks(data,distId);
+  const changes=[];
+  for(const [monthKey,m] of Object.entries(data.months)){
+    for(const [index,d] of Object.entries(m?.distributions||{})){
+      if(!d||String(d.id)!==distId)continue;
+      if(data.systemMeta?.closedMonths?.[monthKey])throw Error('Mês fechado em '+monthKey+'. Exclusão bloqueada.');
+      if(Object.keys(d.externalActions||{}).length)throw Error('Há ações externas vinculadas em '+monthKey+'.');
+      const expected=copies.find(c=>c.monthKey===monthKey);
+      if(!expected||changes.some(c=>c.monthKey===monthKey)||
+         !distributionConflictSame(deletionSdkView(d),expected.d,'months/'+monthKey+'/distributions'))
+        throw Error('O prêmio mudou em '+monthKey+'. Confira o cadastro atualizado antes de excluir.');
+      changes.push({monthKey,index,data:d});
+    }
+  }
+  if(!changes.length)throw Error('Este cadastro já saiu da Distribuição Geral. Atualize o painel.');
+  if(changes.length!==copies.length)throw Error('Os meses do prêmio mudaram. Atualize o painel antes de excluir.');
+  const now=new Date(),operator=currentOperatorIdentity(true);
+  const common={origin:'PAINEL PRINCIPAL',operatorName:operator.name,operatorSector:operator.sector,
+    createdAt:now.toISOString(),createdAtLabel:now.toLocaleString('pt-BR')};
+  const before=changes.map(({monthKey,data})=>({monthKey,data}));
+  const trash={...common,id:id('TR'),type:'DISTRIBUIÇÃO',label:norm(label),sourceId:distId,
+    monthKey:changes[0].monthKey,payload:{id:distId,copies:before}};
+  const log={...common,id:id('LOG'),action:'EXCLUSÃO GLOBAL DE PRÊMIO SEM VÍNCULOS',target:norm(label),
+    targetId:distId,before,after:'',note:'LIXEIRA '+trash.id};
+  for(const {monthKey,index} of changes)delete data.months[monthKey].distributions[index];
+  // Não renumere chaves de registros antigos durante a exclusão.
+  for(const [key,row] of [['trash',trash],['auditLog',log]]){
+    const rows=data[key] ||= [];
+    if(typeof rows!=='object')throw Error('Histórico inválido. Exclusão cancelada.');
+    let next=0;
+    for(const k of Object.keys(rows))if(/^\d+$/.test(k))next=Math.max(next,Number(k)+1);
+    if(!Number.isSafeInteger(next)||next>=2147483647)throw Error('Histórico indisponível.');
+    rows[next]=row;
+  }
+  data.savedAt=common.createdAt;
+  data.updatedAt={'.sv':'timestamp'};
+  return {trash,log};
+}
+// Uma escrita condicional evita exclusões parciais e o limite da transação SDK
+// quando a soma de histórico, lixeira e meses excede 16 MiB.
+async function commitDistributionDeletion(distId,copies,label){
+  const root=firebaseStateRootRef();
+  const base=FIREBASE_CONFIG.databaseURL+'/'+FIREBASE_ROOT_PATH+(firebaseUsesWrappedState?'/state':'');
+  const ready=()=>{
+    if(!firebaseReady||!firebaseConnected||!firebaseServerLoaded||!root||navigator.onLine===false)
+      throw Error('Firebase desconectado. Aguarde a reconexão antes de excluir.');
+    if(firebasePendingSave||firebaseSaveInFlight||firebaseApplyingRemote||firebaseStateRootRef().toString().replace(/\/$/,'')!==base)
+      throw Error('Aguarde a sincronização do painel antes de excluir.');
+  };
+  const opts={cache:'no-store',credentials:'omit',redirect:'error'};
+  const checkSize=s=>{if(new TextEncoder().encode(s).length>96*1024*1024)throw Error('Base acima do limite seguro para exclusão.');};
+  for(let attempt=0;attempt<2;attempt++){
+    ready();
+    let res;
+    try{res=await fetch(base+'.json?format=export',{...opts,headers:{'X-Firebase-ETag':'true'}});}
+    catch(e){throw Error('Sem resposta do Firebase na consulta. Nenhuma exclusão enviada.');}
+    if(!res.ok)throw Error('Falha ao consultar o Firebase (HTTP '+res.status+'). Exclusão cancelada.');
+    const tag=res.headers.get('ETag');
+    if(!tag||tag==='*'||tag==='null_etag'||tag.startsWith('W/'))throw Error('Não foi possível validar a versão da base. Exclusão cancelada.');
+    const raw=await res.text();
+    checkSize(raw);
+    if(/"\.(priority|value|sv)"\s*:/.test(raw))throw Error('Metadados especiais na base. Exclusão bloqueada para preservar os dados.');
+    const data=JSON.parse(raw);
+    const records=prepareDistributionDeletion(data,distId,copies,label);
+    const body=JSON.stringify(data);
+    checkSize(body);
+    ready();
+    let result;
+    try{
+      result=await fetch(base+'.json?print=silent',{...opts,method:'PUT',headers:{'Content-Type':'application/json','If-Match':tag},body});
+    }catch(e){throw Error('Resposta do Firebase não recebida. Confira a grade e a lixeira antes de repetir.');}
+    if(result.status===412){await result.body?.cancel();continue;}
+    if([401,403].includes(result.status))throw Error('Firebase recusou a permissão de exclusão.');
+    if(!result.ok)throw Error('Exclusão não confirmada pelo Firebase (HTTP '+result.status+'). Confira antes de repetir.');
+    return records;
+  }
+  throw Error('A base mudou durante a exclusão. Confira os dados e tente novamente.');
+}
+async function deleteDist(distId){
+  if(deletingDistribution||!distId)return;
+  deletingDistribution=true;
+  try{
+    const copies=clone(distributionCampaignCopies(distId));
+    if(!copies.length)return;
+    checkDistributionLinks(state,distId);
+    const label=distributionLabel(copies[0].d);
+    const months=copies.map(row=>row.monthKey);
+    if(!confirm('EXCLUIR '+label+' DE TODOS OS MESES ('+months.join(', ')+')?\n\nUMA CÓPIA PARA RESTAURAÇÃO SERÁ MANTIDA NA LIXEIRA.'))return;
+    if(firebasePendingSave||firebaseSaveInFlight)await flushFirebaseNow('SINCRONIZAR ANTES DA EXCLUSÃO');
+    if(!firebaseConnected){forceFirebaseAutoConnect();await firebaseBootstrapRead(true);}
+    updateSyncStatus('saving','CONFERINDO EXCLUSÃO');
+    const {trash,log}=await commitDistributionDeletion(distId,copies,label);
+    // Os listeners podem ter recebido a confirmação antes da resposta REST.
+    for(const local of [state,firebaseBaselineState]){
+      if(!local?.months)continue;
+      for(const {monthKey,d} of copies){
+        const m=local.months[monthKey];
+        if(m)m.distributions=firebaseList(m.distributions).filter(row=>row.id!==distId||
+          !distributionConflictSame(row,d,'months/'+monthKey+'/distributions'));
+      }
+      for(const [key,row] of [['trash',trash],['auditLog',log]]){
+        local[key] ||= [];
+        if(!local[key].some(r=>r.id===row.id))local[key].push(clone(deletionSdkView(row)));
+      }
+    }
+    invalidateGlobalSearchIndex();
+    render();
+    toast('PRÊMIO EXCLUÍDO E ENVIADO À LIXEIRA.');
+  }catch(error){
+    alert(error?.message||String(error));
+  }finally{
+    deletingDistribution=false;
+    if(!firebasePendingSave&&!firebaseSaveInFlight)updateSyncStatus(firebaseConnected?'online':'offline',firebaseConnected?'FIREBASE ONLINE':'FIREBASE OFFLINE');
+  }
+}
+
 /* AV58.1.23 — Evento com versões datadas, independente do cadastro padrão. */
 let eventVariantRows=[];
 let eventVariantSaving=false;
