@@ -30,6 +30,19 @@
   const hasOutcome=i=>!!(i&&(['REALIZADO','PARCIAL','ENTREGUE','RETIRADO'].includes(String(i.status||'').toUpperCase())||i.resultAt||i.winnerName||rows(i.winnerNames).some(Boolean)||i.resultName||rows(i.resultNames).some(Boolean)||rows(i.resultWinners).some(Boolean)||i.deliveredAt||rows(i.winnerDeliveries).some(Boolean)||i.winnerOperationId||i.sourceType==='promo-result'||i.promoId));
   const hasReuse=i=>!!(i&&(i.returnedReuse||i.returnedFrom||rows(i.returnSourceIds).length||i.reuseStatus||i.returnTransferId||i.reusedItemId));
   const canRemove=i=>!!(i&&!hasOutcome(i)&&!hasReuse(i));
+  // O término da hora bloqueia movimento e quantidade, mas permite ajustar o roteiro.
+  function pastModeOnly(i){
+    return !!i && !jpIsGolden(i) && canRemove(i) && manualSlotIsPast('prize',i.date,i.slot);
+  }
+  function canEditPrize(i){return !!i && (!locked(i)||pastModeOnly(i));}
+  function onlyModeChanged(before,after){
+    if(!pastModeOnly(before)||!after||!canRemove(after))return false;
+    const fixed=({...item})=>{
+      for(const key of ['broadcastMode','radioDebit','characterName','updatedAt'])delete item[key];
+      return item;
+    };
+    return manualDataEqual(fixed(before),fixed(after));
+  }
   function manualPrizeStatus(i){
     if(i.deliveredAt||rows(i.winnerDeliveries).some(w=>w?.deliveredAt))return 'RETIRADO';
     if(hasOutcome(i)){const n=rows(i.winnerNames).filter(Boolean).length||String(i.winnerName||'').split(',').filter(v=>v.trim()).length;return n>0&&n<Math.max(1,qty(i.winnerCapacity||i.qty))?'RESULTADO PARCIAL':n||i.resultAt?'REALIZADO':'RESULTADO A CONFERIR / BLOQUEADO';}
@@ -196,16 +209,19 @@
     el('jpManualQtyInput').max=String(recorded&&!charge?Number.MAX_SAFE_INTEGER:left);
   }
   function setupRecording(d,item){
-    const enabled=!pending.retroactive&&!goldenKey(pending.to)&&(!item||(!hasReuse(item)&&item.sourceType!=='promo-result'&&!hasOutcome(item)));
+    const enabled=!goldenKey(pending.to)&&(!item||(!hasReuse(item)&&item.sourceType!=='promo-result'&&!hasOutcome(item)));
     pending.limit=balance(d)+(item&&!freeRecording(item)?qty(item.qty):0);
     pending.before=balance(d);
     const choice=enabled&&item?.broadcastMode||'normal';
     for(const radio of el('jpRecMode').querySelectorAll('input'))radio.checked=radio.value===choice;
     el('jpRecMode').disabled=!enabled;
     el('jpRecReason').hidden=enabled;
-    el('jpRecReason').textContent=enabled?'':goldenKey(pending.to)?'Golden Break tem sorteio próprio.':pending.retroactive?'A regularização de horário passado mantém o sorteio original.':'Este prêmio tem vínculo ou resultado que impede trocar a modalidade.';
+    el('jpRecReason').textContent=enabled?'':goldenKey(pending.to)?'Golden Break tem sorteio próprio.':'Este prêmio tem vínculo ou resultado que impede trocar a modalidade.';
     el('jpRecName').value=item?.characterName||'';
     el('jpRecDebit').value=item?.radioDebit?'yes':'no';
+    pending.modeOnly=pastModeOnly(item);
+    el('jpManualQtyInput').readOnly=pending.modeOnly;
+    if(pending.modeOnly)el('jpManualQtyHint').textContent+=' · HORÁRIO PASSADO · ALTERE SOMENTE A MODALIDADE';
     el('jpManualQtyInput').value=item?.qty||1;
     el('jpManualQtyConfirm').textContent=item?'APLICAR':'ADICIONAR';
     refreshRecording();
@@ -262,18 +278,21 @@
     const pautas=goldenKey(s)?[]:draft.pautas.filter(p=>slot(p.slot)===s);
     return [...entries.map(i=>{
       const d=prizes().find(d=>d.id===i.distributionId),title=i.title||i.prize||distributionLabel(d)||'PRÊMIO';
-      return `<div class="jpManualEntry ${i.broadcastMode?'jpRecCard':''} ${jpIsGolden(i)?'jpGoldenManualCard':''}" data-card="${clean(i.id)}" draggable="${!locked(i)}" data-drag-type="item" data-drag-id="${clean(i.id)}"><span class="icon">${jpIsGolden(i)?'ϟ':'♔'}</span><div><strong>${clean(title)}</strong><small>${i.broadcastMode?clean((i.broadcastMode==='recording'?'GRAVADA':'DIVULGAÇÃO')+' · '+(i.radioDebit?'COM':'SEM')+' BAIXA'+(i.characterName?' · PERSONAGEM FICTÍCIO: '+i.characterName:'')):(jpIsGolden(i)?'GOLDEN BREAK':'PRÊMIO')} · ${qty(i.qty)} ${qty(i.qty)===1?'UNIDADE':'UNIDADES'}${i.broadcastMode?'':' · '+clean(manualPrizeStatus(i))}</small></div><div class="jpManualEntryActions"><button type="button" data-edit-qty="${clean(i.id)}" ${locked(i)?'disabled':''} aria-label="Editar quantidade e modalidade" title="Editar quantidade e modalidade">✎ Editar</button><button type="button" data-remove-item="${clean(i.id)}" ${canRemove(i)?'':'disabled'} aria-label="REMOVER PRÊMIO">×</button></div></div>`;
+      return `<div class="jpManualEntry ${i.broadcastMode?'jpRecCard':''} ${jpIsGolden(i)?'jpGoldenManualCard':''}" data-card="${clean(i.id)}" draggable="${!locked(i)}" data-drag-type="item" data-drag-id="${clean(i.id)}"><span class="icon">${jpIsGolden(i)?'ϟ':'♔'}</span><div><strong>${clean(title)}</strong><small>${i.broadcastMode?clean((i.broadcastMode==='recording'?'GRAVADA':'DIVULGAÇÃO')+' · '+(i.radioDebit?'COM':'SEM')+' BAIXA'+(i.characterName?' · PERSONAGEM FICTÍCIO: '+i.characterName:'')):(jpIsGolden(i)?'GOLDEN BREAK':'PRÊMIO')} · ${qty(i.qty)} ${qty(i.qty)===1?'UNIDADE':'UNIDADES'}${i.broadcastMode?'':' · '+clean(manualPrizeStatus(i))}</small></div><div class="jpManualEntryActions"><button type="button" data-edit-qty="${clean(i.id)}" ${canEditPrize(i)?'':'disabled'} aria-label="${pastModeOnly(i)?'Editar modalidade':'Editar quantidade e modalidade'}" title="${pastModeOnly(i)?'Editar modalidade':'Editar quantidade e modalidade'}" >✎ Editar</button><button type="button" data-remove-item="${clean(i.id)}" ${canRemove(i)?'':'disabled'} aria-label="REMOVER PRÊMIO">×</button></div></div>`;
     }),...pautas.map(p=>{
       const promo=promoPool().find(x=>x.id===p.promoId);return `<div class="jpManualEntry pauta" data-card="${clean(p.key)}" draggable="${!pautaAlreadyRead(p.promoId,p.slot)}" data-drag-type="assigned-pauta" data-drag-id="${clean(p.key)}"><span class="icon">♧</span><div><strong>${clean(promo?.name||promo?.title||'PAUTA')}</strong><small>${['merchan','merchandising'].includes(String(promo?.kind||'').toLowerCase())?'MERCHAN':'PAUTA PROMOCIONAL'} · LEITURA MANUAL</small></div><button type="button" data-remove-pauta="${clean(p.key)}" ${pautaAlreadyRead(p.promoId,p.slot)?'disabled':''} aria-label="REMOVER PAUTA">×</button></div>`;
     })].join('');
   }
   function renderPeriods(){
-    const official=officialSlots(date,station),allSlots=[...official,...goldenTargets()].sort((a,b)=>targetMinutes(a)-targetMinutes(b)||Number(goldenKey(a))-Number(goldenKey(b)));
+    const official=officialSlots(date,station);
+    // Mantém visíveis os lançamentos anteriores mesmo se a grade oficial mudou.
+    const archived=draft.items.filter(i=>!jpIsGolden(i)&&manualSlotIsPast('prize',i.date,i.slot)).map(targetKey);
+    const allSlots=[...new Set([...official,...archived,...goldenTargets()])].sort((a,b)=>targetMinutes(a)-targetMinutes(b)||Number(goldenKey(a))-Number(goldenKey(b)));
     const periods=[['manha','MANHÃ','☀','00H ÀS 12H'],['tarde','TARDE','☼','12H ÀS 18H'],['noite','NOITE','☾','18H ÀS 24H']];
     if(!allSlots.length)return '<div class="jpManualEmpty">NÃO HÁ HORÁRIOS OFICIAIS CADASTRADOS PARA ESTA DATA E EMISSORA.</div>';
     return '<button type="button" class="jpManualBtn jpGoldenAdd" data-golden-add>ϟ ADICIONAR BREAK COMERCIAL</button>'+periods.map(([key,label,glyph,r])=>{
       const all=allSlots.filter(s=>periodKey(targetAnchor(s))===key);if(!all.length)return '';
-      return '<section class="jpManualPeriod"><div class="jpManualPeriodName"><span class="periodGlyph">'+glyph+'</span><b>'+label+'</b><small>'+r+'</small></div><div class="jpManualSlots">'+all.map(s=>'<div class="jpManualSlot '+(goldenKey(s)?'jpGoldenManualSlot':'')+'" data-slot="'+clean(s)+'"><strong class="jpManualSlotTime">'+clean(goldenKey(s)?targetTitle(s):s.replace('H',':').replace(/:$/,'H00').replace(/:(\d+)/,'H$1'))+'</strong><div class="jpManualSlotBody">'+itemCards(s)+'<div class="jpManualDrop" data-target="'+clean(s)+'" title="SOLTE UM '+(goldenKey(s)?'PRÊMIO':'PRÊMIO OU PAUTA')+' AQUI" aria-label="ÁREA PARA SOLTAR ITEM EM '+clean(targetTitle(s))+'">+ &nbsp; '+(goldenKey(s)?'ϟ GOLDEN BREAK · ARRASTE UM PRÊMIO':'ARRASTE UM PRÊMIO OU PAUTA AQUI')+'</div></div></div>').join('')+'</div></section>';
+      return '<section class="jpManualPeriod"><div class="jpManualPeriodName"><span class="periodGlyph">'+glyph+'</span><b>'+label+'</b><small>'+r+'</small></div><div class="jpManualSlots">'+all.map(s=>'<div class="jpManualSlot '+(goldenKey(s)?'jpGoldenManualSlot':'')+'" data-slot="'+clean(s)+'"><strong class="jpManualSlotTime">'+clean(goldenKey(s)?targetTitle(s):s.replace('H',':').replace(/:$/,'H00').replace(/:(\d+)/,'H$1'))+'</strong><div class="jpManualSlotBody">'+itemCards(s)+(!goldenKey(s)&&!official.includes(s)?'':'<div class="jpManualDrop"" data-target="'+clean(s)+'" title="SOLTE UM '+(goldenKey(s)?'PRÊMIO':'PRÊMIO OU PAUTA')+' AQUI" aria-label="ÁREA PARA SOLTAR ITEM EM '+clean(targetTitle(s))+'">+ &nbsp; '+(goldenKey(s)?'ϟ GOLDEN BREAK · ARRASTE UM PRÊMIO':'ARRASTE UM PRÊMIO OU PAUTA AQUI')+'</div>')+'</div></div>').join('')+'</div></section>';
     }).join('');
   }
   function stockRows(){
@@ -383,7 +402,7 @@
     if(busy||!pending)return;
     const d=prizes().find(x=>x.id===pending.idValue),amount=Number(el('jpManualQtyInput').value),max=pending.limit;
     const editing=pending.editId?draft.items.find(i=>i.id===pending.editId):null;
-    if(!d||(pending.editId&&(!editing||locked(editing))))return reject('REABRA A PROGRAMAÇÃO.');
+    if(!d||(pending.editId&&!canEditPrize(editing)))return reject('REABRA A PROGRAMAÇÃO.');
     const mode=el('jpRecMode').disabled?'normal':el('jpRecMode').querySelector('input:checked').value;
     const charge=mode==='normal'||el('jpRecDebit').value==='yes';
     const meta=mode==='normal'?{}:{broadcastMode:mode,radioDebit:charge,characterName:mode==='recording'?el('jpRecName').value.trim():''};
@@ -401,8 +420,10 @@
     }
     const stamp=new Date().toISOString();
     if(editing){
+      if(pending.modeOnly!==pastModeOnly(editing))return reject('O HORÁRIO MUDOU. REABRA A PROGRAMAÇÃO.');
       delete editing.broadcastMode;delete editing.characterName;delete editing.radioDebit;
-      Object.assign(editing,meta,{qty:amount,updatedAt:stamp,manualOverride:true});
+      Object.assign(editing,meta,{updatedAt:stamp});
+      if(!pending.modeOnly)Object.assign(editing,{qty:amount,manualOverride:true});
       closeQty();paint();return;
     }
     draft.items.push({...meta,id:`BRMAN_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,9)}`,date,day:dayName(date),week:weekLabel(date),slot:targetAnchor(pending.to),station,program:targetProgram(pending.to),...(goldenKey(pending.to)?{drawMode:'golden-break',goldenBreakTime:targetTitle(pending.to)}:{}),distributionId:d.id,prize:d.prize||distributionLabel(d),title:d.title||distributionLabel(d),description:d.description||'',qty:amount,channel:'RÁDIO',status:'PENDENTE',sourceType:'manual',manualOverride:true,manualCreated:true,manualRetroactive:!!pending.retroactive,manualRetroactiveReason:retroReason,manualRetroactiveRegisteredAt:pending.retroactive?stamp:'',createdAt:stamp,updatedAt:stamp});
@@ -446,9 +467,9 @@
       if(e.target.closest('#jpManualReset')){if(!hasChanges()||confirm('DESCARTAR ALTERAÇÕES NÃO SALVAS?')){draft=snapshot();paint();}return;}
       const editQty=e.target.closest('[data-edit-qty]');
       if(editQty){
-        const i=draft.items.find(i=>i.id===editQty.dataset.editQty);if(!i||locked(i))return;
+        const i=draft.items.find(i=>i.id===editQty.dataset.editQty);if(!canEditPrize(i))return;
         const d=prizes().find(d=>d.id===i.distributionId);if(!d)return reject('DISTRIBUIÇÃO DO PRÊMIO NÃO LOCALIZADA.');
-        pending={type:'prize',idValue:d.id,to:targetKey(i),editId:i.id,retroactive:!!i.manualRetroactive};
+        pending={type:'prize',idValue:d.id,to:targetKey(i),editId:i.id,retroactive:false};
         showQtyDialog(d,i);return;
       }
       const remove=e.target.closest('[data-remove-item]');if(remove){const item=draft.items.find(i=>i.id===remove.dataset.removeItem);if(item&&canRemove(item)&&confirm('REMOVER ESTA PROGRAMAÇÃO SEM RESULTADO? A EXCLUSÃO E A LIBERAÇÃO DE SALDO SERÃO VALIDADAS AO SALVAR.')){draft.items=draft.items.filter(i=>i.id!==item.id);paint();}return;}
@@ -658,15 +679,20 @@
           // alterações que AUMENTEM o excesso. Mover/reduzir continua permitido.
           if(spent>limit&&spent>previous){failure=`SALDO INSUFICIENTE: ${distributionLabel(remote)}. TOTAL PROGRAMADO ${spent} / COTA RÁDIO ${limit}`;return;}
         }
-        const audit={id:`MP_${date}_${station}_${Date.now()}`,date,station,at:new Date().toISOString(),source:'PROG_MANUAL',before:baseItems.map(i=>({id:i.id,slot:i.slot,qty:i.qty,distributionId:i.distributionId})),after:desiredItems.map(i=>({id:i.id,slot:i.slot,qty:i.qty,distributionId:i.distributionId})),beforePautas:basePautas.map(a=>({id:a.promoId,slot:a.slot})),afterPautas:desiredPautas.map(a=>({id:a.promoId,slot:a.slot}))};
+        const audit={id:`MP_${date}_${station}_${Date.now()}`,date,station,at:new Date().toISOString(),source:'PROG_MANUAL',before:baseItems.map(i=>({id:i.id,slot:i.slot,qty:i.qty,distributionId:i.distributionId,broadcastMode:i.broadcastMode||'normal',radioDebit:!freeRecording(i)})),after:desiredItems.map(i=>({id:i.id,slot:i.slot,qty:i.qty,distributionId:i.distributionId,broadcastMode:i.broadcastMode||'normal',radioDebit:!freeRecording(i)})),beforePautas:basePautas.map(a=>({id:a.promoId,slot:a.slot})),afterPautas:desiredPautas.map(a=>({id:a.promoId,slot:a.slot}))};
         const retroEntries=desiredItems.filter(i=>i.manualRetroactive&&!originalById.has(i.id));
-        // Mesmo que um rascunho seja manipulado, uma competência passada não
-        // pode alterar/excluir histórico existente nem acrescentar pautas.
+        for(const before of baseItems){
+          const after=plannedById.get(before.id);
+          if(after && !jpIsGolden(before) && manualSlotIsPast('prize',before.date,before.slot) &&
+             !manualDataEqual(before,after) && !onlyModeChanged(before,after)){
+            failure='HORÁRIO PASSADO: SOMENTE A MODALIDADE DE PRÊMIOS SEM RESULTADO PODE SER ALTERADA.';return;
+          }
+        }
         if(date<iso()){
-          const originalKept=baseItems.every(before=>{const after=plannedById.get(before.id);return after?JSON.stringify(after)===JSON.stringify(before):canRemove(before);});
+          const originalKept=baseItems.every(before=>{const after=plannedById.get(before.id);return after?(manualDataEqual(before,after)||onlyModeChanged(before,after)):canRemove(before);});
           const onlyNewRetro=desiredItems.filter(i=>!originalById.has(i.id)).every(i=>i.manualRetroactive&&i.manualCreated&&i.sourceType==='manual');
           if(!originalKept||!onlyNewRetro||pautasChanged){
-            failure='DATA PASSADA: SOMENTE INCLUSÃO RETROATIVA JUSTIFICADA OU EXCLUSÃO DE PRÊMIO SEM RESULTADO. EDIÇÕES E PAUTAS HISTÓRICAS CONTINUAM BLOQUEADAS.';return;
+            failure='DATA PASSADA: PERMITIDAS INCLUSÕES JUSTIFICADAS, EDIÇÃO DE MODALIDADE E EXCLUSÃO DE PRÊMIOS SEM RESULTADO.';return;
           }
         }
         if(retroEntries.length){

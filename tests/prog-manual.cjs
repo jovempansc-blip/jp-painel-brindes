@@ -5,8 +5,8 @@ const js=fs.readFileSync(path.join(root,'assets/prog-manual.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'assets/prog-manual.css'),'utf8');
 assert(admin.includes('data-jp-prog-mode="grade"')&&admin.includes('data-jp-prog-mode="manual"'));
 assert(admin.includes('id="programManualMount"')&&admin.includes('id="programGradeContainer"'));
-assert(admin.includes('src="assets/prog-manual.js?v=JP_MODALIDADE_3112"')); // Recurso atualizado deve vencer o cache
-assert(admin.includes('href="assets/prog-manual.css?v=JP_MODALIDADE_3112"'));
+assert(admin.includes('src="assets/prog-manual.js?v=JP_MODO_PASSADO_3112"')); // Recurso atualizado deve vencer o cache
+assert(admin.includes('href="assets/prog-manual.css?v=JP_MODO_PASSADO_3112"'));
 assert(js.includes("const monthRef=root.child('months').child(targetMonth)")&&js.includes("monthRef.transaction(applyMonth,undefined,false)"));
 assert(js.includes('const oldItems=rows(remote?.items)'),'Deve comparar gravações concorrentes');
 assert(js.includes("if(!tx?.committed)throw"),'Não deve informar sucesso sem confirmação');
@@ -104,3 +104,17 @@ for(const value of ['normal','recording','spot']){
 }
 assert(admin.includes('Ação gravada<small>Nome fictício</small>'));
 assert(js.includes('Editar quantidade e modalidade'));
+{
+  const past={jpIsGolden:i=>!!i.golden,canRemove:i=>!i.resultAt&&!i.returnedReuse,manualSlotIsPast:()=>true,locked:()=>true};
+  vm.createContext(past);
+  for(const key of ['manualCanonical','manualDataEqual','pastModeOnly','canEditPrize','onlyModeChanged'])
+    vm.runInContext(functionSource(js,key),past);
+  const old={id:'p',date:'2026-12-27',slot:'12H',qty:1};
+  const changed={...old,broadcastMode:'recording',radioDebit:false,characterName:'Teste'};
+  assert(past.canEditPrize(old)&&past.onlyModeChanged(old,changed));
+  for(const field of [{qty:2},{slot:'14H'},{date:'2026-12-29'},{winnerName:'Teste'}])
+    assert(!past.onlyModeChanged(old,{...changed,...field}));
+  for(const field of [{resultAt:'2026-12-27'},{returnedReuse:true},{golden:true}])
+    assert(!past.canEditPrize({...old,...field}));
+  console.log('PASS: edição de modalidade em horário passado, com proteção de resultado e quantidade');
+}
