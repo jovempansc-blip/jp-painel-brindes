@@ -5616,13 +5616,17 @@ function applyRemoteFirebaseState(remoteState){
   jpLoadConfirmedReads(remoteState);
   firebaseApplyingRemote = true;
   try{
-    const openMonth=firebaseServerLoaded ? state.currentMonth : '';
+    // Uma competência escolhida durante a leitura inicial também é uma escolha explícita.
+    const openMonth=manualMonthOverride ? ($('monthInput')?.value||state.currentMonth) : '';
     const remoteTrashCount=Array.isArray(remoteState.trash)?remoteState.trash.length:Object.keys(remoteState.trash||{}).length;
     firebaseBaseEmpty = false;
     firebaseBaselineState=normalizePanelState(clone(remoteState),{hydrateSnapshots:false});
     state = normalizePanelState(clone(remoteState));
     const snapshotMigrationCount=Number(state.__legacyDistributionSnapshotsHydrated||0);
-    if(openMonth && state.months?.[openMonth]) state.currentMonth=openMonth;
+    if(/^\d{4}-(0[1-9]|1[0-2])$/.test(openMonth)){
+      if(!state.months[openMonth])createBlankMonth(openMonth);
+      state.currentMonth=openMonth;
+    }
     firebaseServerLoaded = true;
     lastFirebaseLoadLabel=new Date().toLocaleString('pt-BR');
     setOfficialCalendarMonth(false);
