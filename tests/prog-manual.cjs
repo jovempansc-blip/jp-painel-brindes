@@ -5,8 +5,8 @@ const js=fs.readFileSync(path.join(root,'assets/prog-manual.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'assets/prog-manual.css'),'utf8');
 assert(admin.includes('data-jp-prog-mode="grade"')&&admin.includes('data-jp-prog-mode="manual"'));
 assert(admin.includes('id="programManualMount"')&&admin.includes('id="programGradeContainer"'));
-assert(admin.includes('src="assets/prog-manual.js?v=JP_ROTEIRO_3012"')); // Recurso atualizado deve vencer o cache
-assert(admin.includes('href="assets/prog-manual.css?v=JP_ROTEIRO_3012"'));
+assert(admin.includes('src="assets/prog-manual.js?v=JP_MODALIDADE_3112"')); // Recurso atualizado deve vencer o cache
+assert(admin.includes('href="assets/prog-manual.css?v=JP_MODALIDADE_3112"'));
 assert(js.includes("const monthRef=root.child('months').child(targetMonth)")&&js.includes("monthRef.transaction(applyMonth,undefined,false)"));
 assert(js.includes('const oldItems=rows(remote?.items)'),'Deve comparar gravações concorrentes');
 assert(js.includes("if(!tx?.committed)throw"),'Não deve informar sucesso sem confirmação');
@@ -99,3 +99,8 @@ checks.persistGranularState(saved).then(()=>{
   assert.strictEqual(checks.alertCollision([saved],[],{recordedActions:[saved]},[],true,false,new Set(['free'])),'');
   assert(checks.alertCollision([saved],[],{recordedActions:[{...saved,characterName:'Outro'}]},[],true,false,new Set(['free'])));
 }
+for(const value of ['normal','recording','spot']){
+  assert(admin.includes('type="radio" name="jpMode" value="'+value+'"'));
+}
+assert(admin.includes('Ação gravada<small>Nome fictício</small>'));
+assert(js.includes('Editar quantidade e modalidade'));

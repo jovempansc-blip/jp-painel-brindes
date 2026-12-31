@@ -186,20 +186,24 @@
   function freeRecording(i){return !!i?.broadcastMode && i.radioDebit===false;}
   const scheduled=m=>[...rows(m?.items),...rows(m?.recordedActions).filter(freeRecording)];
   function refreshRecording(){
-    const mode=el('jpRecMode').value,recorded=mode!=='normal',charge=el('jpRecDebit').value==='yes';
+    const mode=el('jpRecMode').querySelector('input:checked').value,recorded=mode!=='normal',charge=el('jpRecDebit').value==='yes';
     el('jpRecExtra').hidden=!recorded;
     el('jpRecPerson').hidden=mode!=='recording';
     if(!pending)return;
     const amount=Number(el('jpManualQtyInput').value),left=pending.limit;
-    el('jpRecBalance').textContent='Saldo de rádio  ·  '+left+' → '+(charge?left-amount:left)+(charge?'  ·  Com baixa':'  ·  Sem baixa');
+    el('jpRecBalance').textContent='Saldo de rádio  ·  '+pending.before+' → '+(charge?left-amount:left)+(charge?'  ·  Com baixa':'  ·  Sem baixa');
     el('jpRecBalance').classList.toggle('debit',charge);
     el('jpManualQtyInput').max=String(recorded&&!charge?Number.MAX_SAFE_INTEGER:left);
   }
   function setupRecording(d,item){
     const enabled=!pending.retroactive&&!goldenKey(pending.to)&&(!item||(!hasReuse(item)&&item.sourceType!=='promo-result'&&!hasOutcome(item)));
     pending.limit=balance(d)+(item&&!freeRecording(item)?qty(item.qty):0);
-    el('jpRecOptions').hidden=!enabled;
-    el('jpRecMode').value=enabled&&item?.broadcastMode||'normal';
+    pending.before=balance(d);
+    const choice=enabled&&item?.broadcastMode||'normal';
+    for(const radio of el('jpRecMode').querySelectorAll('input'))radio.checked=radio.value===choice;
+    el('jpRecMode').disabled=!enabled;
+    el('jpRecReason').hidden=enabled;
+    el('jpRecReason').textContent=enabled?'':goldenKey(pending.to)?'Golden Break tem sorteio próprio.':pending.retroactive?'A regularização de horário passado mantém o sorteio original.':'Este prêmio tem vínculo ou resultado que impede trocar a modalidade.';
     el('jpRecName').value=item?.characterName||'';
     el('jpRecDebit').value=item?.radioDebit?'yes':'no';
     el('jpManualQtyInput').value=item?.qty||1;
@@ -258,7 +262,7 @@
     const pautas=goldenKey(s)?[]:draft.pautas.filter(p=>slot(p.slot)===s);
     return [...entries.map(i=>{
       const d=prizes().find(d=>d.id===i.distributionId),title=i.title||i.prize||distributionLabel(d)||'PRÊMIO';
-      return `<div class="jpManualEntry ${i.broadcastMode?'jpRecCard':''} ${jpIsGolden(i)?'jpGoldenManualCard':''}" data-card="${clean(i.id)}" draggable="${!locked(i)}" data-drag-type="item" data-drag-id="${clean(i.id)}"><span class="icon">${jpIsGolden(i)?'ϟ':'♔'}</span><div><strong>${clean(title)}</strong><small>${i.broadcastMode?clean((i.broadcastMode==='recording'?'GRAVADA':'DIVULGAÇÃO')+' · '+(i.radioDebit?'COM':'SEM')+' BAIXA'+(i.characterName?' · PERSONAGEM FICTÍCIO: '+i.characterName:'')):(jpIsGolden(i)?'GOLDEN BREAK':'PRÊMIO')} · ${qty(i.qty)} ${qty(i.qty)===1?'UNIDADE':'UNIDADES'}${i.broadcastMode?'':' · '+clean(manualPrizeStatus(i))}</small></div><div class="jpManualEntryActions"><button type="button" data-edit-qty="${clean(i.id)}" ${locked(i)?'disabled':''} aria-label="Editar quantidade e modalidade" title="Editar quantidade e modalidade">✎</button><button type="button" data-remove-item="${clean(i.id)}" ${canRemove(i)?'':'disabled'} aria-label="REMOVER PRÊMIO">×</button></div></div>`;
+      return `<div class="jpManualEntry ${i.broadcastMode?'jpRecCard':''} ${jpIsGolden(i)?'jpGoldenManualCard':''}" data-card="${clean(i.id)}" draggable="${!locked(i)}" data-drag-type="item" data-drag-id="${clean(i.id)}"><span class="icon">${jpIsGolden(i)?'ϟ':'♔'}</span><div><strong>${clean(title)}</strong><small>${i.broadcastMode?clean((i.broadcastMode==='recording'?'GRAVADA':'DIVULGAÇÃO')+' · '+(i.radioDebit?'COM':'SEM')+' BAIXA'+(i.characterName?' · PERSONAGEM FICTÍCIO: '+i.characterName:'')):(jpIsGolden(i)?'GOLDEN BREAK':'PRÊMIO')} · ${qty(i.qty)} ${qty(i.qty)===1?'UNIDADE':'UNIDADES'}${i.broadcastMode?'':' · '+clean(manualPrizeStatus(i))}</small></div><div class="jpManualEntryActions"><button type="button" data-edit-qty="${clean(i.id)}" ${locked(i)?'disabled':''} aria-label="Editar quantidade e modalidade" title="Editar quantidade e modalidade">✎ Editar</button><button type="button" data-remove-item="${clean(i.id)}" ${canRemove(i)?'':'disabled'} aria-label="REMOVER PRÊMIO">×</button></div></div>`;
     }),...pautas.map(p=>{
       const promo=promoPool().find(x=>x.id===p.promoId);return `<div class="jpManualEntry pauta" data-card="${clean(p.key)}" draggable="${!pautaAlreadyRead(p.promoId,p.slot)}" data-drag-type="assigned-pauta" data-drag-id="${clean(p.key)}"><span class="icon">♧</span><div><strong>${clean(promo?.name||promo?.title||'PAUTA')}</strong><small>${['merchan','merchandising'].includes(String(promo?.kind||'').toLowerCase())?'MERCHAN':'PAUTA PROMOCIONAL'} · LEITURA MANUAL</small></div><button type="button" data-remove-pauta="${clean(p.key)}" ${pautaAlreadyRead(p.promoId,p.slot)?'disabled':''} aria-label="REMOVER PAUTA">×</button></div>`;
     })].join('');
@@ -291,7 +295,7 @@
       const label=disabled?'SEM SALDO DISPONÍVEL':group===0?'VENCE EM ATÉ 7 DIAS':group===2?'VIGÊNCIA ENCERRADA':'VENCE EM '+monthLabel.format(new Date(end+'T00:00:00Z')).toLocaleUpperCase('pt-BR');
       const header=label===previous?'':'<div class="jpExpiryGroup'+(group===0?' soon':'')+'"><strong>'+clean(label)+'</strong><span>SALDO</span></div>';
       previous=label;
-      const hint=disabled?(hasQuota?'SEM SALDO DISPONÍVEL':'SEM COTA NO MÊS'):'ARRASTE OU CLIQUE PARA ESCOLHER HORÁRIO';
+      const hint=disabled?(hasQuota?'SEM SALDO DISPONÍVEL':'SEM COTA NO MÊS'):'ARRASTE OU CLIQUE PARA ESCOLHER HORÁRIO E MODALIDADE';
       return header+`<div class="jpManualStockRow jpPrizeLine ${disabled?'disabled':''}" draggable="${!disabled}" data-drag-type="prize" data-drag-id="${clean(d.id)}" role="button" aria-disabled="${disabled}" tabindex="${disabled?-1:0}" title="${hint}"><span class="dragDots" aria-hidden="true">⠿</span><div class="jpPrizeCopy"><strong>${clean(name)}</strong><small>${clean(validity(d))}</small></div><b class="jpPrizeQty" aria-label="Saldo ${available}">${available}</b></div>`;
     }).join('')||'<div class="jpManualEmpty">NENHUM PRÊMIO DISPONÍVEL NA VIGÊNCIA.</div>';
   }
@@ -300,7 +304,7 @@
     const isMerchanTab=group==='merchans',query=(isMerchanTab?merchanQuery:pautaQuery).toLowerCase();
     return promoPool().filter(p=>isMerchanRecord(p)===isMerchanTab&&String(p.name||p.title).toLowerCase().includes(query)).map(p=>{
       const count=draft.pautas.filter(a=>a.promoId===p.id).length;
-      return `<div class="jpManualStockRow" draggable="true" data-drag-type="pauta" data-drag-id="${clean(p.id)}" role="button" tabindex="0" title="ARRASTE OU CLIQUE PARA ESCOLHER HORÁRIO"><span class="dragDots">⠿</span><div><strong>${clean(p.name||p.title||(isMerchanTab?'MERCHAN':'PAUTA'))}</strong><small>${clean(isMerchanTab?'MERCHAN · ':'PAUTA · ')}${clean(countryDate(p.startDate||date))} — ${clean(countryDate(p.endDate||date))}</small></div><div class="counts"><span>${count} NESTE DIA</span><b>${p.promoReadMethod==='manual'?'MANUAL':'REFORÇO'}</b></div></div>`;
+      return `<div class="jpManualStockRow" draggable="true" data-drag-type="pauta" data-drag-id="${clean(p.id)}" role="button" tabindex="0" title="ARRASTE OU CLIQUE PARA ESCOLHER HORÁRIO E MODALIDADE"><span class="dragDots">⠿</span><div><strong>${clean(p.name||p.title||(isMerchanTab?'MERCHAN':'PAUTA'))}</strong><small>${clean(isMerchanTab?'MERCHAN · ':'PAUTA · ')}${clean(countryDate(p.startDate||date))} — ${clean(countryDate(p.endDate||date))}</small></div><div class="counts"><span>${count} NESTE DIA</span><b>${p.promoReadMethod==='manual'?'MANUAL':'REFORÇO'}</b></div></div>`;
     }).join('')||`<div class="jpManualEmpty">${isMerchanTab?'NENHUM MERCHAN':'NENHUMA PAUTA'} NA VIGÊNCIA / BUSCA.</div>`;
   }
   function renderSidebar(){
@@ -312,7 +316,7 @@
     const searchPlaceholder=showPrizes?'BUSCAR PRÊMIO...':showMerchans?'BUSCAR MERCHAN...':'BUSCAR PAUTA...';
     const stockId=showPrizes?'jpPrizeStock':showMerchans?'jpMerchanStock':'jpPautaStock';
     const content=showPrizes?stockRows():pautaRows(group);
-    return `<aside class="jpManualPaper jpManualAvailablePane" aria-label="MATERIAIS DISPONÍVEIS"><div class="jpManualStockHead"><strong>ITENS DISPONÍVEIS</strong><button type="button" popovertarget="jpStockHelp" class="jpHelpBtn">? &nbsp; Ajuda</button></div><div class="jpManualTabs" role="tablist" aria-label="TIPO DE ITEM"><button type="button" class="${showPrizes?'active':''}" data-manual-tab="prizes" role="tab" aria-selected="${showPrizes?'true':'false'}">♔ PRÊMIOS (${prizeCount})</button><button type="button" class="${group==='pautas'?'active':''}" data-manual-tab="pautas" role="tab" aria-selected="${group==='pautas'?'true':'false'}">♧ PAUTAS (${pautaCount})</button><button type="button" class="${showMerchans?'active':''}" data-manual-tab="merchans" role="tab" aria-selected="${showMerchans?'true':'false'}">♧ MERCHAN (${merchanCount})</button></div><section class="jpManualStockGroup singleTab"><input class="jpManualSearch" id="${searchId}" placeholder="${searchPlaceholder}" value="${clean(searchValue)}" aria-label="${searchPlaceholder}"><div id="${stockId}" class="jpManualMaterialList">${content}</div></section><div popover id="jpStockHelp"><div><strong>Itens disponíveis</strong><button type="button" aria-label="Fechar ajuda" popovertarget="jpStockHelp" popovertargetaction="hide">×</button></div><p>Arraste um item para o horário oficial ou clique nele para escolher o horário. A lista mostra os itens vigentes na data selecionada.</p><p>Os saldos são uma prévia. Salve a programação para atualizar os outros painéis. Itens realizados não podem ser movidos ou removidos.</p><p>Para regularizar datas passadas, informe a justificativa e confira o saldo. O registro de ganhadores é feito no Estúdio.</p></div></aside>`;
+    return `<aside class="jpManualPaper jpManualAvailablePane" aria-label="MATERIAIS DISPONÍVEIS"><div class="jpManualStockHead"><strong>ITENS DISPONÍVEIS</strong><button type="button" popovertarget="jpStockHelp" class="jpHelpBtn">? &nbsp; Ajuda</button></div><div class="jpManualTabs" role="tablist" aria-label="TIPO DE ITEM"><button type="button" class="${showPrizes?'active':''}" data-manual-tab="prizes" role="tab" aria-selected="${showPrizes?'true':'false'}">♔ PRÊMIOS (${prizeCount})</button><button type="button" class="${group==='pautas'?'active':''}" data-manual-tab="pautas" role="tab" aria-selected="${group==='pautas'?'true':'false'}">♧ PAUTAS (${pautaCount})</button><button type="button" class="${showMerchans?'active':''}" data-manual-tab="merchans" role="tab" aria-selected="${showMerchans?'true':'false'}">♧ MERCHAN (${merchanCount})</button></div><section class="jpManualStockGroup singleTab"><input class="jpManualSearch" id="${searchId}" placeholder="${searchPlaceholder}" value="${clean(searchValue)}" aria-label="${searchPlaceholder}"><div id="${stockId}" class="jpManualMaterialList">${content}</div></section><div popover id="jpStockHelp"><div><strong>Itens disponíveis</strong><button type="button" aria-label="Fechar ajuda" popovertarget="jpStockHelp" popovertargetaction="hide">×</button></div><p>Arraste um item para o horário oficial ou clique nele para escolher o horário. Escolha Ação gravada para informar um nome fictício e decidir se haverá baixa no saldo. Para mudar a modalidade, use Editar no horário programado.</p><p>Os saldos são uma prévia. Salve a programação para atualizar os outros painéis. Itens realizados não podem ser movidos ou removidos.</p><p>Para regularizar datas passadas, informe a justificativa e confira o saldo. O registro de ganhadores é feito no Estúdio.</p></div></aside>`;
   }
   function paint(){
     if(mode!=='manual'||!draft||!el('programManualMount'))return;
@@ -380,7 +384,7 @@
     const d=prizes().find(x=>x.id===pending.idValue),amount=Number(el('jpManualQtyInput').value),max=pending.limit;
     const editing=pending.editId?draft.items.find(i=>i.id===pending.editId):null;
     if(!d||(pending.editId&&(!editing||locked(editing))))return reject('REABRA A PROGRAMAÇÃO.');
-    const mode=el('jpRecOptions').hidden?'normal':el('jpRecMode').value;
+    const mode=el('jpRecMode').disabled?'normal':el('jpRecMode').querySelector('input:checked').value;
     const charge=mode==='normal'||el('jpRecDebit').value==='yes';
     const meta=mode==='normal'?{}:{broadcastMode:mode,radioDebit:charge,characterName:mode==='recording'?el('jpRecName').value.trim():''};
     if(!Number.isSafeInteger(amount)||amount<1||(charge&&amount>max))return reject(`INFORME UMA QUANTIDADE ENTRE 1 E ${max}.`);

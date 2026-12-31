@@ -191,3 +191,15 @@
 #jpManualQtyDialog #jpRecBalance.debit,.jpManualEntry.jpRecCard,.programCard.jpRecCard{background:#fff8e9;border-color:#edd59b;color:#814a00}
 .jpManualEntry.jpRecCard small{white-space:normal;overflow-wrap:anywhere;color:#814a00}
 #jpManualQtyConfirm.jpManualBtn.primary{color:white}
+#jpRecMode{border:0;margin:13px 0 0;padding:0;min-width:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#jpRecMode legend{padding:0;margin:0 0 6px;font-size:10px;color:#58677b;font-weight:750}
+#jpManualQtyDialog #jpRecMode label{display:block;position:relative;margin:0;cursor:pointer}
+#jpManualQtyDialog #jpRecMode input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+#jpRecMode span{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;min-height:48px;height:100%;padding:4px 2px;font:700 12px/1.25 var(--font);text-transform:none;letter-spacing:0;border:1px solid #dde3ec;background:#f6f8fb;color:#344963;border-radius:9px}
+#jpRecMode small{font-size:10px;font-weight:550;margin-top:2px}
+#jpRecMode input:checked+span{background:#fff2f5;color:#a80031;border-color:#bf1642}
+#jpRecMode input:focus-visible+span{outline:2px solid #23598b;outline-offset:1px}
+#jpRecMode:disabled label{opacity:.6;cursor:default}
+#jpManualQtyDialog #jpRecReason{margin:6px 0;text-transform:none}
+.jpManualEntry .jpManualEntryActions button:first-child{min-width:53px;white-space:nowrap;font-size:10px}
+#jpManualQtyDialog #jpManualQtyConfirm.jpManualBtn.primary{color:#fff!important;background:#b50032!important}
